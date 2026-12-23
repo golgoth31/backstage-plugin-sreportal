@@ -1,0 +1,7 @@
+version: v2
+plugins:
+  # TypeScript messages and Connect-ES v2 service descriptors (GenService)
+  - remote: buf.build/bufbuild/es:v2.17.0
+    out: ../plugins/sreportal-backend/src/gen
+    opt:
+      - target=ts
