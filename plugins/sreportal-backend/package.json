@@ -26,16 +26,13 @@
   "dependencies": {
     "@backstage/backend-defaults": "^0.20.0",
     "@backstage/backend-plugin-api": "^1.12.1",
-    "@backstage/catalog-client": "^1.16.5",
-    "@backstage/errors": "^1.4.1",
-    "@backstage/plugin-catalog-node": "^4.0.0",
-    "@backstage/types": "^1.2.3",
+    "@backstage/config": "^1.3.12",
     "@bufbuild/protobuf": "2.17.0",
     "@connectrpc/connect": "2.4.2",
     "@connectrpc/connect-node": "2.4.2",
+    "@sreportal/plugin-sreportal-common": "workspace:^",
     "express": "^4.22.1",
-    "express-promise-router": "^4.1.0",
-    "zod": "^3.25.76 || ^4.0.0"
+    "express-promise-router": "^4.1.0"
   },
   "devDependencies": {
     "@backstage/backend-test-utils": "^1.13.0",
