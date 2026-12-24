@@ -87,6 +87,26 @@ describe('LinksPage', () => {
     });
   });
 
+  test('renders one card per name and record type in a group', async () => {
+    const errors = jest.spyOn(console, 'error').mockImplementation(() => {});
+    api.listFqdns.mockResolvedValue({
+      fqdns: [
+        makeFqdn({ recordType: 'A', targets: ['10.0.0.1'] }),
+        makeFqdn({ recordType: 'AAAA', targets: ['::1'] }),
+      ],
+      totalSize: 2,
+    });
+    render();
+    await screen.findAllByText('grafana.example.com');
+    expect(screen.getAllByText('grafana.example.com')).toHaveLength(2);
+    expect(screen.getByText(/^A · external-dns/)).toBeInTheDocument();
+    expect(screen.getByText(/^AAAA · external-dns/)).toBeInTheDocument();
+    expect(
+      errors.mock.calls.filter(call => String(call[0]).includes('same key')),
+    ).toEqual([]);
+    errors.mockRestore();
+  });
+
   test('does not link a bookmark that is not http(s)', async () => {
     api.listFqdns.mockResolvedValue({
       fqdns: [

@@ -182,7 +182,7 @@ function LinksContent(props: { portal: string }) {
           </Text>
           <Grid.Root columns={{ initial: '1', md: '3' }} gap="3">
             {items.map(fqdn => (
-              <Grid.Item key={fqdn.name}>
+              <Grid.Item key={`${fqdn.name}/${fqdn.recordType}`}>
                 <FqdnCard fqdn={fqdn} />
               </Grid.Item>
             ))}
