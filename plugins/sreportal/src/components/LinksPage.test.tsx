@@ -68,11 +68,16 @@ describe('LinksPage', () => {
     });
     render();
     expect(await screen.findByText('grafana.example.com')).toBeInTheDocument();
+    expect(
+      screen.getByRole('heading', { name: 'DNS Links' }),
+    ).toBeInTheDocument();
+    expect(screen.getByText('4 FQDNs')).toBeInTheDocument();
     expect(screen.getByRole('link', { name: /grafana/i })).toHaveAttribute(
       'href',
       'https://grafana.example.com/',
     );
     expect(screen.getAllByRole('heading').map(h => h.textContent)).toEqual([
+      'DNS Links',
       'Delivery',
       'Observability',
       'Ungrouped',

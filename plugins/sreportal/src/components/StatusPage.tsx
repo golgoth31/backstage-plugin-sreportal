@@ -11,7 +11,7 @@ import { useLoad, type LoadState } from '../hooks/useLoad';
 import { usePortalContext } from '../hooks/usePortalContext';
 import { formatTime } from '../utils/format';
 import { ErrorNotice } from './ErrorNotice';
-import { RefreshBar } from './RefreshBar';
+import { PageHeader } from './PageHeader';
 
 const UNGROUPED = 'Ungrouped';
 
@@ -186,10 +186,21 @@ function StatusContent(props: { portal: string }) {
     incidents.refreshedAt,
     maintenances.refreshedAt,
   );
+  const count =
+    components.data === undefined
+      ? undefined
+      : `${components.data.length} ${
+          components.data.length === 1 ? 'component' : 'components'
+        }`;
 
   return (
     <Flex direction="column" gap="4">
-      <RefreshBar refreshedAt={refreshedAt} onRefresh={refresh} />
+      <PageHeader
+        title="System status"
+        count={count}
+        refreshedAt={refreshedAt}
+        onRefresh={refresh}
+      />
       {!ready && <Progress />}
       {ready && (
         <>

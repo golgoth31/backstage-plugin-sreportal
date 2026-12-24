@@ -73,6 +73,10 @@ describe('ImagesPage', () => {
     );
     render();
     expect(await screen.findByText('ghcr.io')).toBeInTheDocument();
+    expect(
+      screen.getByRole('heading', { name: 'Image inventory' }),
+    ).toBeInTheDocument();
+    expect(screen.getByText('3 images')).toBeInTheDocument();
     expect(screen.getByText('docker.io')).toBeInTheDocument();
     const docker = screen.getByRole('region', { name: 'Registry docker.io' });
     const ghcr = screen.getByRole('region', { name: 'Registry ghcr.io' });

@@ -73,6 +73,10 @@ describe('ReleasesPage', () => {
     api.listReleases.mockResolvedValue(makeList());
     render();
     expect(await screen.findByText('1.43.0')).toBeInTheDocument();
+    expect(
+      screen.getByRole('heading', { name: 'Recent releases' }),
+    ).toBeInTheDocument();
+    expect(screen.getByText('1 release')).toBeInTheDocument();
     expect(screen.getByText('deployment')).toBeInTheDocument();
     expect(screen.getByText('Ship the new dashboard')).toBeInTheDocument();
     expect(screen.getByText(/alice/)).toBeInTheDocument();

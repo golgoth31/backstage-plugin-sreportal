@@ -97,6 +97,10 @@ describe('StatusPage', () => {
     api.listComponents.mockResolvedValue([makeComponent()]);
     render();
     expect(await screen.findByText('API Gateway')).toBeInTheDocument();
+    expect(
+      screen.getByRole('heading', { name: 'System status' }),
+    ).toBeInTheDocument();
+    expect(screen.getByText('1 component')).toBeInTheDocument();
     expect(screen.getByText('degraded')).toBeInTheDocument();
     expect(screen.getByText('Infrastructure')).toBeInTheDocument();
     expect(api.listComponents).toHaveBeenCalledWith('main');
@@ -146,7 +150,7 @@ describe('StatusPage', () => {
     expect(screen.getByText('No maintenances')).toBeInTheDocument();
     expect(
       screen.getAllByRole('heading').map(heading => heading.textContent),
-    ).toEqual(['Components', 'Incidents', 'Maintenances']);
+    ).toEqual(['System status', 'Components', 'Incidents', 'Maintenances']);
   });
 
   test('shows no empty state until the first load ends', async () => {

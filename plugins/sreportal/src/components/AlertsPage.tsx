@@ -18,6 +18,7 @@ import { useDebounced } from '../hooks/useDebounced';
 import { useLoad } from '../hooks/useLoad';
 import { usePortalContext } from '../hooks/usePortalContext';
 import { ErrorNotice } from './ErrorNotice';
+import { PageHeader } from './PageHeader';
 import { RefreshBar } from './RefreshBar';
 
 /** Delay between the last keystroke in the search and the request. */
@@ -93,10 +94,24 @@ function AlertsContent(props: { portal: string }) {
     [api, portal, applied],
   );
   const { data: resources, error, refreshedAt, refresh } = useLoad(fetchAlerts);
+  const alertCount = resources?.reduce(
+    (sum, resource) => sum + resource.alerts.length,
+    0,
+  );
+  const count =
+    alertCount === undefined
+      ? undefined
+      : `${alertCount} ${alertCount === 1 ? 'alert' : 'alerts'}`;
 
   return (
     <Flex direction="column" gap="4">
-      <RefreshBar refreshedAt={refreshedAt} onRefresh={refresh}>
+      <PageHeader
+        title="Active alerts"
+        count={count}
+        refreshedAt={refreshedAt}
+        onRefresh={refresh}
+      />
+      <RefreshBar>
         <SearchField
           label="Search"
           value={filters.search}

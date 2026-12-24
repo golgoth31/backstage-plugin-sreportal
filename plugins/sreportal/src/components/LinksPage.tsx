@@ -16,6 +16,7 @@ import { useLoad } from '../hooks/useLoad';
 import { usePortalContext } from '../hooks/usePortalContext';
 import { safeLink } from '../utils/format';
 import { ErrorNotice } from './ErrorNotice';
+import { PageHeader } from './PageHeader';
 import { RefreshBar } from './RefreshBar';
 
 /** Delay between the last keystroke in a filter and the request. */
@@ -114,9 +115,20 @@ function LinksContent(props: { portal: string }) {
 
   const groups = groupFqdns(fqdns ?? []);
 
+  const count =
+    fqdns === undefined
+      ? undefined
+      : `${fqdns.length} ${fqdns.length === 1 ? 'FQDN' : 'FQDNs'}`;
+
   return (
     <Flex direction="column" gap="4">
-      <RefreshBar refreshedAt={refreshedAt} onRefresh={refresh}>
+      <PageHeader
+        title="DNS Links"
+        count={count}
+        refreshedAt={refreshedAt}
+        onRefresh={refresh}
+      />
+      <RefreshBar>
         <SearchField
           label="Search"
           value={filters.search}

@@ -17,6 +17,7 @@ import { useDebounced } from '../hooks/useDebounced';
 import { useLoad } from '../hooks/useLoad';
 import { usePortalContext } from '../hooks/usePortalContext';
 import { ErrorNotice } from './ErrorNotice';
+import { PageHeader } from './PageHeader';
 import { RefreshBar } from './RefreshBar';
 
 /** Delay between the last keystroke in the search and the request. */
@@ -90,29 +91,30 @@ function NetworkFlowsContent(props: { portal: string }) {
     [graph],
   );
   const rows = useMemo(() => (graph?.edges ?? []).map(toRow), [graph]);
+  const count = graph
+    ? `${plural(graph.nodes.length, 'node')} · ${plural(rows.length, 'edge')}`
+    : undefined;
 
   return (
     <Flex direction="column" gap="4">
-      <RefreshBar refreshedAt={refreshedAt} onRefresh={refresh}>
+      <PageHeader
+        title="Network policies"
+        count={count}
+        refreshedAt={refreshedAt}
+        onRefresh={refresh}
+      />
+      <RefreshBar>
         <SearchField label="Search" value={search} onChange={setSearch} />
       </RefreshBar>
       {error && <ErrorNotice error={error} />}
       {graph === undefined && !error && <Progress />}
       {graph && rows.length === 0 && <Text>No network flows</Text>}
       {graph && rows.length > 0 && (
-        <>
-          <Text color="secondary">
-            {`${plural(graph.nodes.length, 'node')} · ${plural(
-              rows.length,
-              'edge',
-            )}`}
-          </Text>
-          <Table
-            columnConfig={columns}
-            data={rows}
-            pagination={{ type: 'none' }}
-          />
-        </>
+        <Table
+          columnConfig={columns}
+          data={rows}
+          pagination={{ type: 'none' }}
+        />
       )}
     </Flex>
   );

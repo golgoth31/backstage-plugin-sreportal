@@ -18,6 +18,7 @@ import { useLoad } from '../hooks/useLoad';
 import { usePortalContext } from '../hooks/usePortalContext';
 import { formatTime } from '../utils/format';
 import { ErrorNotice } from './ErrorNotice';
+import { PageHeader } from './PageHeader';
 import { RefreshBar } from './RefreshBar';
 
 /** Delay between the last keystroke in the search and the request. */
@@ -111,10 +112,22 @@ function ScalersContent(props: { portal: string }) {
     [api, portal, applied],
   );
   const { data: list, error, refreshedAt, refresh } = useLoad(fetchScalers);
+  const count =
+    list === undefined
+      ? undefined
+      : `${list.scalers.length} ${
+          list.scalers.length === 1 ? 'scaler' : 'scalers'
+        }`;
 
   return (
     <Flex direction="column" gap="4">
-      <RefreshBar refreshedAt={refreshedAt} onRefresh={refresh}>
+      <PageHeader
+        title="Scaler schedules"
+        count={count}
+        refreshedAt={refreshedAt}
+        onRefresh={refresh}
+      />
+      <RefreshBar>
         <SearchField
           label="Search"
           value={filters.search}

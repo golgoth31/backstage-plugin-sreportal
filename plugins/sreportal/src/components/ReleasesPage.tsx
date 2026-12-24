@@ -10,6 +10,7 @@ import { useLoad } from '../hooks/useLoad';
 import { usePortalContext } from '../hooks/usePortalContext';
 import { formatTime, safeLink } from '../utils/format';
 import { ErrorNotice } from './ErrorNotice';
+import { PageHeader } from './PageHeader';
 import { RefreshBar } from './RefreshBar';
 
 type ReleasesData = {
@@ -92,10 +93,22 @@ function ReleasesContent(props: { portal: string }) {
   const { data, error, refreshedAt, refresh } = useLoad(fetchReleases);
   const shownDay = data ? pickDay(data.days, selectedDay) : '';
   const dayReady = data !== undefined && data.day === shownDay;
+  const count =
+    dayReady && data
+      ? `${data.entries.length} ${
+          data.entries.length === 1 ? 'release' : 'releases'
+        }`
+      : undefined;
 
   return (
     <Flex direction="column" gap="4">
-      <RefreshBar refreshedAt={refreshedAt} onRefresh={refresh}>
+      <PageHeader
+        title="Recent releases"
+        count={count}
+        refreshedAt={refreshedAt}
+        onRefresh={refresh}
+      />
+      <RefreshBar>
         {data && data.days.length > 0 && (
           <Select
             label="Day"

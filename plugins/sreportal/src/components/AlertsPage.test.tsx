@@ -69,6 +69,10 @@ describe('AlertsPage', () => {
     api.listAlerts.mockResolvedValue([makeResource()]);
     render();
     expect(await screen.findByText('HighErrorRate')).toBeInTheDocument();
+    expect(
+      screen.getByRole('heading', { name: 'Active alerts' }),
+    ).toBeInTheDocument();
+    expect(screen.getByText('1 alert')).toBeInTheDocument();
     expect(screen.getByText('main-alertmanager')).toBeInTheDocument();
     // The state filter lists the same words as options, so scope to the alert.
     const [alert] = screen.getAllByRole('article');

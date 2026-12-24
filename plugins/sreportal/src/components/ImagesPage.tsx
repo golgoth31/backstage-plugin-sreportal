@@ -15,6 +15,7 @@ import { useDebounced } from '../hooks/useDebounced';
 import { useLoad } from '../hooks/useLoad';
 import { usePortalContext } from '../hooks/usePortalContext';
 import { ErrorNotice } from './ErrorNotice';
+import { PageHeader } from './PageHeader';
 import { RefreshBar } from './RefreshBar';
 
 /** Delay between the last keystroke in the search and the request. */
@@ -121,10 +122,20 @@ function ImagesContent(props: { portal: string }) {
     [api, portal, applied],
   );
   const { data: images, error, refreshedAt, refresh } = useLoad(fetchImages);
+  const count =
+    images === undefined
+      ? undefined
+      : `${images.length} ${images.length === 1 ? 'image' : 'images'}`;
 
   return (
     <Flex direction="column" gap="4">
-      <RefreshBar refreshedAt={refreshedAt} onRefresh={refresh}>
+      <PageHeader
+        title="Image inventory"
+        count={count}
+        refreshedAt={refreshedAt}
+        onRefresh={refresh}
+      />
+      <RefreshBar>
         <SearchField
           label="Search"
           value={filters.search}

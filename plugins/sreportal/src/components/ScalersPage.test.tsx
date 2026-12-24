@@ -77,6 +77,10 @@ describe('ScalersPage', () => {
     api.listScalers.mockResolvedValue(makeList());
     render();
     expect(await screen.findByText('night-scale')).toBeInTheDocument();
+    expect(
+      screen.getByRole('heading', { name: 'Scaler schedules' }),
+    ).toBeInTheDocument();
+    expect(screen.getByText('1 scaler')).toBeInTheDocument();
     const scaler = screen.getByRole('article');
     expect(within(scaler).getByText('K8s')).toBeInTheDocument();
     expect(within(scaler).getByText('down')).toBeInTheDocument();
