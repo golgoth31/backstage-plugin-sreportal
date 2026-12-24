@@ -148,13 +148,13 @@ Builder call: `@sreportal/plugin-sreportal-common` exports normalized TypeScript
 - If `ListPortals` returns no portal, the plugin shows an empty state.
 - The user can switch portal. The URL keeps `:portalName`.
 - Each page fetches through a Utility API that calls `/api/sreportal` with `fetchApi`.
-- DNS page: grouped FQDN table, search, source and namespace filters, bookmark cards when `bookmark` is set.
+- DNS page: grouped FQDN table, search, source and namespace filters. The FQDN is a link when `bookmark` has an http(s) URL.
 - Alerts page: Alertmanager resources and active alerts, search and state filters.
 - Status page: components, incidents, maintenances.
 - Releases page: day picker from `ListReleaseDays`, list for the selected day. Shown when the portal has releases enabled.
 - Images page: inventory grouped by registry, search and tag-type filters.
 - Network flows page: nodes and edges as a table or matrix. A graph canvas is optional for the first version; the data contract is the existing RPC.
-- Scalers page: cards with kind, state, next change, ready, failing filter.
+- Scalers page: table with name, kind, period, ready and next change, with search, kind and failing filters.
 - Empty, loading, and error states are explicit. A disabled feature is omitted from navigation.
 - Builder call: pages poll every 30 seconds, pause polling while the document is hidden, and show the last successful refresh time. A manual refresh control is also present. No Connect streaming in version 1.
 

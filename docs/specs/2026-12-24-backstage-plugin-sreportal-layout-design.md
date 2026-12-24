@@ -39,14 +39,16 @@ The Backstage sidebar and page chrome stay. Inside `/sreportal`, the plugin layo
 
 ```
 [ Backstage sidebar ]  [        centered column, max ~1280px        ]
-                       Portal picker          DNS Alerts Status ...
+                       Portal picker
+                       DNS Alerts Status ...
                        DNS Links                    Refresh   N FQDNs
-                       [ search ] [ group ]
-                       bookmarks
+                       [ search ] [ source ] [ namespace ]
                        status | FQDN | type | target | source
                        group row
                        data rows
 ```
+
+A bookmarked FQDN is a link in its row. The source cell also shows the origin namespace, which the namespace filter applies to.
 
 Page titles follow the web UI:
 

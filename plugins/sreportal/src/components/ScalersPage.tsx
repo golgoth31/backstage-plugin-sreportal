@@ -14,7 +14,8 @@ import { sreportalApiRef } from '../api';
 import { useDebounced } from '../hooks/useDebounced';
 import { useLoad } from '../hooks/useLoad';
 import { usePortalContext } from '../hooks/usePortalContext';
-import { formatTime } from '../utils/format';
+import { formatTime, orDash, plural } from '../utils/format';
+import { DataTable } from './DataTable';
 import { ErrorNotice } from './ErrorNotice';
 import { PageHeader } from './PageHeader';
 import { RefreshBar } from './RefreshBar';
@@ -67,12 +68,12 @@ function ScalerRow(props: { scaler: Scaler }) {
   return (
     <tr>
       <td className="sreportal-wrap">
-        <Flex align="center" gap="2">
+        <div className="sreportal-name">
           <Text weight="bold">{scaler.name}</Text>
           {scaler.failing && <Badge>Failing</Badge>}
           {scaler.dryRun && <Badge>Dry run</Badge>}
           {scaler.stale && <Badge>Stale</Badge>}
-        </Flex>
+        </div>
         {scaler.failedCount > 0 && (
           <Text
             as="div"
@@ -87,8 +88,8 @@ function ScalerRow(props: { scaler: Scaler }) {
           />
         )}
       </td>
-      <td>{scaler.kind}</td>
-      <td>{scaler.periodType}</td>
+      <td>{orDash(scaler.kind)}</td>
+      <td>{orDash(scaler.periodType)}</td>
       <td>{readyLabel(scaler.ready)}</td>
       <td className="sreportal-wrap">{nextChangeLabel(scaler)}</td>
     </tr>
@@ -111,12 +112,7 @@ function ScalersContent(props: { portal: string }) {
     [api, portal, applied],
   );
   const { data: list, error, refreshedAt, refresh } = useLoad(fetchScalers);
-  const count =
-    list === undefined
-      ? undefined
-      : `${list.scalers.length} ${
-          list.scalers.length === 1 ? 'scaler' : 'scalers'
-        }`;
+  const count = list && plural(list.scalers.length, 'scaler');
 
   return (
     <Flex direction="column" gap="4">
@@ -159,22 +155,16 @@ function ScalersContent(props: { portal: string }) {
       )}
       {list?.scalers.length === 0 && <Text>No scalers</Text>}
       {list && list.scalers.length > 0 && (
-        <table className="sreportal-table" aria-label="Scalers">
-          <thead>
-            <tr>
-              <th>Name</th>
-              <th>Kind</th>
-              <th>Period</th>
-              <th>Ready</th>
-              <th>Next change</th>
-            </tr>
-          </thead>
+        <DataTable
+          label="Scalers"
+          columns={['Name', 'Kind', 'Period', 'Ready', 'Next change']}
+        >
           <tbody>
             {list.scalers.map(scaler => (
               <ScalerRow key={scalerKey(scaler)} scaler={scaler} />
             ))}
           </tbody>
-        </table>
+        </DataTable>
       )}
     </Flex>
   );

@@ -8,7 +8,8 @@ import type {
 import { sreportalApiRef } from '../api';
 import { useLoad } from '../hooks/useLoad';
 import { usePortalContext } from '../hooks/usePortalContext';
-import { formatTime, safeLink } from '../utils/format';
+import { formatTime, orDash, plural, safeLink } from '../utils/format';
+import { DataTable } from './DataTable';
 import { ErrorNotice } from './ErrorNotice';
 import { PageHeader } from './PageHeader';
 import { RefreshBar } from './RefreshBar';
@@ -35,13 +36,13 @@ function ReleaseRow(props: { entry: ReleaseEntry }) {
   const href = safeLink(entry.link);
   return (
     <tr>
-      <td className="sreportal-wrap">{entry.version}</td>
-      <td>{entry.type}</td>
-      <td className="sreportal-wrap">{entry.origin}</td>
-      <td className="sreportal-wrap">{entry.author}</td>
-      <td>{formatTime(entry.date)}</td>
+      <td className="sreportal-wrap">{orDash(entry.version)}</td>
+      <td>{orDash(entry.type)}</td>
+      <td className="sreportal-wrap">{orDash(entry.origin)}</td>
+      <td className="sreportal-wrap">{orDash(entry.author)}</td>
+      <td>{orDash(formatTime(entry.date))}</td>
       <td className="sreportal-wrap">
-        {entry.message}
+        {href ? entry.message : orDash(entry.message)}
         {href && (
           <Text as="div">
             <Link href={href} target="_blank" rel="noopener noreferrer">
@@ -91,11 +92,7 @@ function ReleasesContent(props: { portal: string }) {
   const shownDay = data ? pickDay(data.days, selectedDay) : '';
   const dayReady = data !== undefined && data.day === shownDay;
   const count =
-    dayReady && data
-      ? `${data.entries.length} ${
-          data.entries.length === 1 ? 'release' : 'releases'
-        }`
-      : undefined;
+    dayReady && data ? plural(data.entries.length, 'release') : undefined;
 
   return (
     <Flex direction="column" gap="4">
@@ -125,23 +122,23 @@ function ReleasesContent(props: { portal: string }) {
           </Text>
           {data.entries.length === 0 && <Text>No releases on {data.day}</Text>}
           {data.entries.length > 0 && (
-            <table className="sreportal-table" aria-label="Releases">
-              <thead>
-                <tr>
-                  <th>Version</th>
-                  <th>Type</th>
-                  <th>Origin</th>
-                  <th>Author</th>
-                  <th>Date</th>
-                  <th>Message</th>
-                </tr>
-              </thead>
+            <DataTable
+              label="Releases"
+              columns={[
+                'Version',
+                'Type',
+                'Origin',
+                'Author',
+                'Date',
+                'Message',
+              ]}
+            >
               <tbody>
                 {data.entries.map((entry, index) => (
                   <ReleaseRow key={entryKey(entry, index)} entry={entry} />
                 ))}
               </tbody>
-            </table>
+            </DataTable>
           )}
         </>
       )}

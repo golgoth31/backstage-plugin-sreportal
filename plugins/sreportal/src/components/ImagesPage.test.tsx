@@ -6,6 +6,7 @@ import {
   createApiMock,
   makePortal,
   renderWithApi,
+  rowTexts,
   type SreportalApiMock,
 } from '../testUtils';
 import { ImagesPage } from './ImagesPage';
@@ -96,6 +97,16 @@ describe('ImagesPage', () => {
     });
   });
 
+  test('shows a dash for missing values', async () => {
+    api.listImages.mockResolvedValue(
+      list([makeImage({ tagType: '', workloads: [] })]),
+    );
+    render();
+    expect(rowTexts(await screen.findByRole('table'))).toEqual([
+      ['golgoth31/sreportal:1.43.0', '—', '—', '—'],
+    ]);
+  });
+
   test('shows the tag type, the workloads and an available upgrade', async () => {
     api.listImages.mockResolvedValue(
       list([makeImage({ upgradeAvailable: true, latestVersion: '1.44.0' })]),
@@ -104,7 +115,14 @@ describe('ImagesPage', () => {
     const table = await screen.findByRole('table', {
       name: 'Images for ghcr.io',
     });
-    expect(within(table).getByText('semver')).toBeInTheDocument();
+    expect(rowTexts(table)).toEqual([
+      [
+        'golgoth31/sreportal:1.43.0',
+        'semver',
+        '—',
+        expect.stringContaining('Deployment sreportal/sreportal'),
+      ],
+    ]);
     expect(
       within(table).getByText('Upgrade available: 1.44.0'),
     ).toBeInTheDocument();

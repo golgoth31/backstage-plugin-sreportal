@@ -10,6 +10,7 @@ import {
   createApiMock,
   makePortal,
   renderWithApi,
+  rowTexts,
   type SreportalApiMock,
 } from '../testUtils';
 import { ReleasesPage } from './ReleasesPage';
@@ -73,12 +74,16 @@ describe('ReleasesPage', () => {
     api.listReleases.mockResolvedValue(makeList());
     render();
     const table = await screen.findByRole('table', { name: 'Releases' });
-    expect(within(table).getByText('1.43.0')).toBeInTheDocument();
-    expect(within(table).getByText('deployment')).toBeInTheDocument();
-    expect(
-      within(table).getByText('Ship the new dashboard'),
-    ).toBeInTheDocument();
-    expect(within(table).getByText('alice')).toBeInTheDocument();
+    expect(rowTexts(table)).toEqual([
+      [
+        '1.43.0',
+        'deployment',
+        'github-actions',
+        'alice',
+        new Date('2026-12-24T09:30:00Z').toLocaleString(),
+        'Ship the new dashboard',
+      ],
+    ]);
     expect(
       screen.getByRole('heading', { name: 'Recent releases' }),
     ).toBeInTheDocument();
@@ -147,6 +152,7 @@ describe('ReleasesPage', () => {
     expect(
       screen.queryByText('No releases on 2026-12-24'),
     ).not.toBeInTheDocument();
+    expect(screen.queryByText('1 release')).not.toBeInTheDocument();
 
     resolveNext(
       makeList({
@@ -176,6 +182,20 @@ describe('ReleasesPage', () => {
       errors.mock.calls.filter(call => String(call[0]).includes('same key')),
     ).toEqual([]);
     errors.mockRestore();
+  });
+
+  test('shows a dash for missing values', async () => {
+    api.listReleaseDays.mockResolvedValue(makeDays());
+    api.listReleases.mockResolvedValue(
+      makeList({
+        entries: [makeEntry({ origin: '', author: '', date: '', message: '' })],
+      }),
+    );
+    render();
+    const table = await screen.findByRole('table', { name: 'Releases' });
+    expect(rowTexts(table)).toEqual([
+      ['1.43.0', 'deployment', '—', '—', '—', '—'],
+    ]);
   });
 
   test('links an http(s) release link', async () => {

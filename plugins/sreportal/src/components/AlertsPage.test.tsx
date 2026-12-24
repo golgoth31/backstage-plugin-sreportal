@@ -9,6 +9,7 @@ import {
   createApiMock,
   makePortal,
   renderWithApi,
+  rowTexts,
   type SreportalApiMock,
 } from '../testUtils';
 import { AlertsPage } from './AlertsPage';
@@ -71,10 +72,9 @@ describe('AlertsPage', () => {
     const table = await screen.findByRole('table', {
       name: 'Alerts for main-alertmanager',
     });
-    expect(within(table).getByText('HighErrorRate')).toBeInTheDocument();
-    expect(within(table).getByText('active')).toBeInTheDocument();
-    expect(within(table).getByText('Error rate above 5%')).toBeInTheDocument();
-    expect(within(table).getByText('severity=critical')).toBeInTheDocument();
+    expect(rowTexts(table)).toEqual([
+      ['HighErrorRate', 'active', 'severity=critical', 'Error rate above 5%'],
+    ]);
     expect(
       screen.getByRole('heading', { name: 'Active alerts' }),
     ).toBeInTheDocument();
@@ -114,6 +114,41 @@ describe('AlertsPage', () => {
     errors.mockRestore();
   });
 
+  test('counts the alerts of all resources and says how many are active', async () => {
+    api.listAlerts.mockResolvedValue([
+      makeResource({
+        alerts: [
+          makeAlert({ fingerprint: 'a' }),
+          makeAlert({ fingerprint: 'b', state: 'suppressed' }),
+        ],
+      }),
+      makeResource({ name: 'other-alertmanager' }),
+    ]);
+    render();
+    expect(await screen.findByText('3 alerts · 2 active')).toBeInTheDocument();
+  });
+
+  test('the count says when an Alertmanager was not read', async () => {
+    api.listAlerts.mockResolvedValue([
+      makeResource({ ready: false, alerts: [] }),
+    ]);
+    render();
+    expect(
+      await screen.findByText('0 alerts · 1 of 1 Alertmanager not ready'),
+    ).toBeInTheDocument();
+  });
+
+  test('shows a dash for an alert without labels or summary', async () => {
+    api.listAlerts.mockResolvedValue([
+      makeResource({
+        alerts: [makeAlert({ labels: { alertname: 'Bare' }, annotations: {} })],
+      }),
+    ]);
+    render();
+    const table = await screen.findByRole('table');
+    expect(rowTexts(table)).toEqual([['Bare', 'active', '—', '—']]);
+  });
+
   test('falls back to the fingerprint without an alertname label', async () => {
     api.listAlerts.mockResolvedValue([
       makeResource({
@@ -144,6 +179,7 @@ describe('AlertsPage', () => {
     expect(
       await screen.findByText('No Alertmanager resources'),
     ).toBeInTheDocument();
+    expect(screen.queryByText(/\d+ alert/)).not.toBeInTheDocument();
   });
 
   test('passes the search and state filters to listAlerts', async () => {
@@ -189,6 +225,7 @@ describe('AlertsPage', () => {
     expect(
       await screen.findByText('portal "main" not found'),
     ).toBeInTheDocument();
+    expect(screen.queryByText(/\d+ alert/)).not.toBeInTheDocument();
   });
 
   test('backend 502 shows SRE Portal is unavailable', async () => {

@@ -9,7 +9,8 @@ import type {
 import { sreportalApiRef } from '../api';
 import { useLoad, type LoadState } from '../hooks/useLoad';
 import { usePortalContext } from '../hooks/usePortalContext';
-import { formatTime } from '../utils/format';
+import { formatTime, NO_VALUE, orDash, plural } from '../utils/format';
+import { DataTable, GroupRow } from './DataTable';
 import { ErrorNotice } from './ErrorNotice';
 import { PageHeader } from './PageHeader';
 
@@ -19,12 +20,16 @@ function isSettled<T>(load: LoadState<T>): boolean {
   return load.data !== undefined || load.error !== undefined;
 }
 
-function latestRefresh(...dates: Array<Date | undefined>): Date | undefined {
+/**
+ * The oldest of `dates`, so that the header never makes a list that stopped
+ * refreshing look fresh. `undefined` until every list has loaded once.
+ */
+function oldestRefresh(...dates: Array<Date | undefined>): Date | undefined {
   const present = dates.filter((date): date is Date => date !== undefined);
-  if (present.length === 0) {
+  if (present.length < dates.length) {
     return undefined;
   }
-  return present.reduce((latest, date) => (date > latest ? date : latest));
+  return present.reduce((oldest, date) => (date < oldest ? date : oldest));
 }
 
 /** `partial_outage` to `partial outage`. */
@@ -61,7 +66,7 @@ function Section(props: {
 }) {
   return (
     <Flex direction="column" gap="2">
-      <Text as="h2" variant="title-small">
+      <Text as="h3" variant="title-small">
         {props.title}
       </Text>
       {props.isEmpty ? <Text>{props.empty}</Text> : props.children}
@@ -76,8 +81,8 @@ function ComponentRow(props: { component: Component }) {
       <td className="sreportal-wrap">
         {component.displayName || component.name}
       </td>
-      <td>{statusLabel(component.computedStatus)}</td>
-      <td className="sreportal-wrap">{component.description}</td>
+      <td>{orDash(statusLabel(component.computedStatus))}</td>
+      <td className="sreportal-wrap">{orDash(component.description)}</td>
     </tr>
   );
 }
@@ -103,8 +108,8 @@ function IncidentRow(props: { incident: Incident }) {
   return (
     <tr>
       <td className="sreportal-wrap">{incident.title}</td>
-      <td>{incident.severity}</td>
-      <td>{incident.currentPhase}</td>
+      <td>{orDash(incident.severity)}</td>
+      <td>{orDash(incident.currentPhase)}</td>
       <td className="sreportal-wrap">
         {details && (
           <Text as="div" color="secondary">
@@ -112,6 +117,7 @@ function IncidentRow(props: { incident: Incident }) {
           </Text>
         )}
         {latest?.message && <Text as="div">{latest.message}</Text>}
+        {!details && !latest?.message && NO_VALUE}
       </td>
     </tr>
   );
@@ -137,7 +143,7 @@ function MaintenanceRow(props: { maintenance: Maintenance }) {
   return (
     <tr>
       <td className="sreportal-wrap">{maintenance.title}</td>
-      <td>{statusLabel(maintenance.phase)}</td>
+      <td>{orDash(statusLabel(maintenance.phase))}</td>
       <td className="sreportal-wrap">
         {details && (
           <Text as="div" color="secondary">
@@ -147,6 +153,7 @@ function MaintenanceRow(props: { maintenance: Maintenance }) {
         {maintenance.description && (
           <Text as="div">{maintenance.description}</Text>
         )}
+        {!details && !maintenance.description && NO_VALUE}
       </td>
     </tr>
   );
@@ -185,17 +192,12 @@ function StatusContent(props: { portal: string }) {
 
   const ready =
     isSettled(components) && isSettled(incidents) && isSettled(maintenances);
-  const refreshedAt = latestRefresh(
+  const refreshedAt = oldestRefresh(
     components.refreshedAt,
     incidents.refreshedAt,
     maintenances.refreshedAt,
   );
-  const count =
-    components.data === undefined
-      ? undefined
-      : `${components.data.length} ${
-          components.data.length === 1 ? 'component' : 'components'
-        }`;
+  const count = components.data && plural(components.data.length, 'component');
 
   return (
     <Flex direction="column" gap="4">
@@ -215,23 +217,13 @@ function StatusContent(props: { portal: string }) {
               empty="No components"
               isEmpty={components.data.length === 0}
             >
-              <table className="sreportal-table" aria-label="Components">
-                <thead>
-                  <tr>
-                    <th>Name</th>
-                    <th>Status</th>
-                    <th>Description</th>
-                  </tr>
-                </thead>
+              <DataTable
+                label="Components"
+                columns={['Name', 'Status', 'Description']}
+              >
                 {groupComponents(components.data).map(([group, items]) => (
                   <tbody key={group}>
-                    <tr>
-                      <td colSpan={3}>
-                        <Text as="h3" variant="title-small">
-                          {group}
-                        </Text>
-                      </td>
-                    </tr>
+                    <GroupRow title={group} as="h4" colSpan={3} />
                     {items.map(component => (
                       <ComponentRow
                         key={component.name}
@@ -240,7 +232,7 @@ function StatusContent(props: { portal: string }) {
                     ))}
                   </tbody>
                 ))}
-              </table>
+              </DataTable>
             </Section>
           )}
           {incidents.error && <ErrorNotice error={incidents.error} />}
@@ -250,21 +242,16 @@ function StatusContent(props: { portal: string }) {
               empty="No incidents"
               isEmpty={incidents.data.length === 0}
             >
-              <table className="sreportal-table" aria-label="Incidents">
-                <thead>
-                  <tr>
-                    <th>Title</th>
-                    <th>Severity</th>
-                    <th>Phase</th>
-                    <th>Details</th>
-                  </tr>
-                </thead>
+              <DataTable
+                label="Incidents"
+                columns={['Title', 'Severity', 'Phase', 'Details']}
+              >
                 <tbody>
                   {incidents.data.map(incident => (
                     <IncidentRow key={incident.name} incident={incident} />
                   ))}
                 </tbody>
-              </table>
+              </DataTable>
             </Section>
           )}
           {maintenances.error && <ErrorNotice error={maintenances.error} />}
@@ -274,14 +261,10 @@ function StatusContent(props: { portal: string }) {
               empty="No maintenances"
               isEmpty={maintenances.data.length === 0}
             >
-              <table className="sreportal-table" aria-label="Maintenances">
-                <thead>
-                  <tr>
-                    <th>Title</th>
-                    <th>Phase</th>
-                    <th>Details</th>
-                  </tr>
-                </thead>
+              <DataTable
+                label="Maintenances"
+                columns={['Title', 'Phase', 'Details']}
+              >
                 <tbody>
                   {maintenances.data.map(maintenance => (
                     <MaintenanceRow
@@ -290,7 +273,7 @@ function StatusContent(props: { portal: string }) {
                     />
                   ))}
                 </tbody>
-              </table>
+              </DataTable>
             </Section>
           )}
         </>

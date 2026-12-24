@@ -28,6 +28,22 @@ test('squares visible Backstage search fields, section tabs, select triggers, an
     '.sreportal-page .bui-SelectTrigger',
     '.sreportal-page .bui-Button',
   ]) {
-    expect(declarationsFor(selector)).toMatch(/border-radius:\s*0/);
+    expect(declarationsFor(selector)).toMatch(/border-radius:\s*0\s*(;|$)/);
   }
+});
+
+test('the stylesheet is imported and kept by a bundler', () => {
+  const routes = readFileSync(
+    join(__dirname, 'components/SreportalRoutes.tsx'),
+    'utf8',
+  );
+  expect(routes).toContain("import '../styles.css';");
+
+  const { sideEffects } = JSON.parse(
+    readFileSync(join(__dirname, '../package.json'), 'utf8'),
+  );
+  // The package build turns styles.css into dist/styles.css.esm.js.
+  expect(sideEffects).toEqual(
+    expect.arrayContaining(['**/*.css', '**/*.css.esm.js']),
+  );
 });

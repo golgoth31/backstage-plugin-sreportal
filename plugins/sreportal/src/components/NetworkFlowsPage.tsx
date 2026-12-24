@@ -16,6 +16,7 @@ import { sreportalApiRef } from '../api';
 import { useDebounced } from '../hooks/useDebounced';
 import { useLoad } from '../hooks/useLoad';
 import { usePortalContext } from '../hooks/usePortalContext';
+import { plural } from '../utils/format';
 import { ErrorNotice } from './ErrorNotice';
 import { PageHeader } from './PageHeader';
 import { RefreshBar } from './RefreshBar';
@@ -36,10 +37,6 @@ function usageLabel(edge: NetworkFlowEdge): string {
     return 'Not evaluated';
   }
   return edge.used ? 'Used' : 'Unused';
-}
-
-function plural(count: number, noun: string): string {
-  return `${count} ${noun}${count === 1 ? '' : 's'}`;
 }
 
 /** The columns of the edge table. Ends show the node label when known. */

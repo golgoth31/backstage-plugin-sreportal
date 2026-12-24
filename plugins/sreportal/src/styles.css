@@ -7,6 +7,10 @@
   --sreportal-border: color-mix(in srgb, currentColor 16%, transparent);
 }
 
+/*
+ * @backstage/ui draws the visible corners on these internal elements. Check the
+ * .bui-* names again when upgrading it.
+ */
 .sreportal-page :is(button, input, select, textarea, table),
 .sreportal-page .bui-SearchFieldInputWrapper,
 .sreportal-page .bui-ButtonLink,
@@ -49,7 +53,7 @@
   gap: 8px 16px;
 }
 
-.sreportal-header h1 {
+.sreportal-header h2 {
   margin: 0;
   font-size: 1.25rem;
   font-weight: 600;
@@ -71,8 +75,22 @@
   gap: 8px;
 }
 
+.sreportal-table-scroll {
+  max-width: 100%;
+  overflow-x: auto;
+}
+
+/*
+ * .sreportal-table is the table itself, or a wrapper around a Backstage Table
+ * on the network page.
+ */
 .sreportal-table {
   width: 100%;
+}
+
+/* Below this width the scroll container scrolls instead of squeezing cells. */
+.sreportal-table-scroll > .sreportal-table {
+  min-width: 720px;
 }
 
 table.sreportal-table,
@@ -96,4 +114,17 @@ table.sreportal-table,
 .sreportal-table .sreportal-wrap {
   overflow-wrap: anywhere;
   word-break: break-word;
+}
+
+.sreportal-name {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+}
+
+/* A badge moves to the next line whole, it never shrinks or breaks. */
+.sreportal-name .bui-Badge {
+  flex-shrink: 0;
+  white-space: nowrap;
 }

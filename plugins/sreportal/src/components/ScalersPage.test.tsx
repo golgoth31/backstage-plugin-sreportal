@@ -6,6 +6,7 @@ import {
   createApiMock,
   makePortal,
   renderWithApi,
+  rowTexts,
   type SreportalApiMock,
 } from '../testUtils';
 import { ScalersPage } from './ScalersPage';
@@ -82,13 +83,9 @@ describe('ScalersPage', () => {
     ).toBeInTheDocument();
     expect(screen.getByText('1 scaler')).toBeInTheDocument();
     const table = screen.getByRole('table', { name: 'Scalers' });
-    expect(within(table).getByText('night-scale')).toBeInTheDocument();
-    expect(within(table).getByText('K8s')).toBeInTheDocument();
-    expect(within(table).getByText('down')).toBeInTheDocument();
-    expect(
-      within(table).getByRole('cell', { name: 'Ready' }),
-    ).toBeInTheDocument();
-    expect(within(table).getByText('No scheduled change')).toBeInTheDocument();
+    expect(rowTexts(table)).toEqual([
+      ['night-scale', 'K8s', 'down', 'Ready', 'No scheduled change'],
+    ]);
     expect(api.listScalers).toHaveBeenCalledWith('main', {
       search: undefined,
       kind: undefined,

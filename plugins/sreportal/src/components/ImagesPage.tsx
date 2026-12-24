@@ -6,6 +6,8 @@ import { sreportalApiRef } from '../api';
 import { useDebounced } from '../hooks/useDebounced';
 import { useLoad } from '../hooks/useLoad';
 import { usePortalContext } from '../hooks/usePortalContext';
+import { NO_VALUE, orDash, plural } from '../utils/format';
+import { DataTable } from './DataTable';
 import { ErrorNotice } from './ErrorNotice';
 import { PageHeader } from './PageHeader';
 import { RefreshBar } from './RefreshBar';
@@ -63,18 +65,24 @@ function workloadKey(workload: WorkloadRef): string {
 
 function ImageRow(props: { image: Image }) {
   const { image } = props;
+  const mutated = image.originalImage && image.mutatedImage;
+  const hasDetails =
+    image.upgradeAvailable ||
+    mutated ||
+    image.latestError ||
+    image.workloads.length > 0;
   return (
     <tr>
       <td className="sreportal-mono sreportal-wrap">
         {`${image.repository}:${image.tag}`}
       </td>
-      <td>{image.tagType}</td>
-      <td>{image.changeType !== 'none' ? image.changeType : ''}</td>
+      <td>{orDash(image.tagType)}</td>
+      <td>{orDash(image.changeType === 'none' ? '' : image.changeType)}</td>
       <td className="sreportal-wrap">
         {image.upgradeAvailable && (
           <Text as="div">{`Upgrade available: ${image.latestVersion}`}</Text>
         )}
-        {image.originalImage && image.mutatedImage && (
+        {mutated && (
           <Text as="div" color="secondary">
             {`${image.originalImage} → ${image.mutatedImage}`}
           </Text>
@@ -89,6 +97,7 @@ function ImageRow(props: { image: Image }) {
             {describeWorkload(workload)}
           </Text>
         ))}
+        {!hasDetails && NO_VALUE}
       </td>
     </tr>
   );
@@ -112,10 +121,7 @@ function ImagesContent(props: { portal: string }) {
     [api, portal, applied],
   );
   const { data: images, error, refreshedAt, refresh } = useLoad(fetchImages);
-  const count =
-    images === undefined
-      ? undefined
-      : `${images.length} ${images.length === 1 ? 'image' : 'images'}`;
+  const count = images && plural(images.length, 'image');
 
   return (
     <Flex direction="column" gap="4">
@@ -147,24 +153,16 @@ function ImagesContent(props: { portal: string }) {
             <Text as="h3" variant="title-small">
               {registry}
             </Text>
-            <table
-              className="sreportal-table"
-              aria-label={`Images for ${registry}`}
+            <DataTable
+              label={`Images for ${registry}`}
+              columns={['Image', 'Tag type', 'Change', 'Details']}
             >
-              <thead>
-                <tr>
-                  <th>Image</th>
-                  <th>Tag type</th>
-                  <th>Change</th>
-                  <th>Details</th>
-                </tr>
-              </thead>
               <tbody>
                 {items.map(image => (
                   <ImageRow key={imageKey(image)} image={image} />
                 ))}
               </tbody>
-            </table>
+            </DataTable>
           </Flex>
         </section>
       ))}

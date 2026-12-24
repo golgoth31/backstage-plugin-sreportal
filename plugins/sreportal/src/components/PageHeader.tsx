@@ -3,7 +3,7 @@ import { Button, Text } from '@backstage/ui';
 
 /**
  * Section title on the left, Refresh, optional count, and last refresh time
- * on the right.
+ * on the right. The title is an `h2`: Backstage renders the page `h1`.
  */
 export function PageHeader(props: {
   title: string;
@@ -14,7 +14,7 @@ export function PageHeader(props: {
   const { title, count, refreshedAt, onRefresh } = props;
   return (
     <div className="sreportal-header">
-      <h1>{title}</h1>
+      <h2>{title}</h2>
       <div className="sreportal-header-actions">
         <Button variant="secondary" onPress={onRefresh}>
           Refresh

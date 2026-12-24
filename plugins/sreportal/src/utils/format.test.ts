@@ -1,4 +1,4 @@
-import { formatTime, safeLink } from './format';
+import { formatTime, safeLink, orDash, plural } from './format';
 
 describe('formatTime', () => {
   test('is undefined without a timestamp', () => {
@@ -48,4 +48,20 @@ describe('safeLink', () => {
     expect(safeLink('')).toBeUndefined();
     expect(safeLink('not a url')).toBeUndefined();
   });
+});
+
+describe('plural', () => {
+  test.each([
+    [0, '0 alerts'],
+    [1, '1 alert'],
+    [2, '2 alerts'],
+  ])('%d', (count, expected) => {
+    expect(plural(count, 'alert')).toBe(expected);
+  });
+});
+
+test('orDash replaces a missing value only', () => {
+  expect(orDash('sync')).toBe('sync');
+  expect(orDash('')).toBe('—');
+  expect(orDash(undefined)).toBe('—');
 });

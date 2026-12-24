@@ -13,7 +13,7 @@ test('shows the title, refresh, count, and last refresh time', async () => {
     />,
   );
   expect(
-    screen.getByRole('heading', { name: 'DNS Links' }),
+    screen.getByRole('heading', { level: 2, name: 'DNS Links' }),
   ).toBeInTheDocument();
   expect(screen.getByText('4 FQDNs')).toBeInTheDocument();
   expect(screen.getByText(/Last refreshed/)).toBeInTheDocument();

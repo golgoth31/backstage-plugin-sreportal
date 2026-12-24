@@ -1,4 +1,4 @@
-import { screen, within } from '@testing-library/react';
+import { screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { Outlet, Route, Routes } from 'react-router-dom';
 import type {
@@ -10,6 +10,7 @@ import {
   createApiMock,
   makePortal,
   renderWithApi,
+  rowTexts,
   type SreportalApiMock,
 } from '../testUtils';
 import { StatusPage } from './StatusPage';
@@ -98,8 +99,7 @@ describe('StatusPage', () => {
     render();
     expect(await screen.findByText('API Gateway')).toBeInTheDocument();
     const components = await screen.findByRole('table', { name: 'Components' });
-    expect(within(components).getByText('API Gateway')).toBeInTheDocument();
-    expect(within(components).getByText('degraded')).toBeInTheDocument();
+    expect(rowTexts(components)).toEqual([['API Gateway', 'degraded', '—']]);
     expect(
       screen.getByRole('heading', { name: 'System status' }),
     ).toBeInTheDocument();
@@ -133,9 +133,14 @@ describe('StatusPage', () => {
     render();
     expect(await screen.findByText('Elevated latency')).toBeInTheDocument();
     const incidents = await screen.findByRole('table', { name: 'Incidents' });
-    expect(within(incidents).getByText('Elevated latency')).toBeInTheDocument();
-    expect(within(incidents).getByText('major')).toBeInTheDocument();
-    expect(within(incidents).getByText('investigating')).toBeInTheDocument();
+    expect(rowTexts(incidents)).toEqual([
+      [
+        'Elevated latency',
+        'major',
+        'investigating',
+        expect.stringContaining('Looking into slow responses'),
+      ],
+    ]);
     expect(screen.getByText('Looking into slow responses')).toBeInTheDocument();
   });
 
@@ -146,10 +151,13 @@ describe('StatusPage', () => {
     const maintenances = await screen.findByRole('table', {
       name: 'Maintenances',
     });
-    expect(
-      within(maintenances).getByText('Database upgrade'),
-    ).toBeInTheDocument();
-    expect(within(maintenances).getByText('upcoming')).toBeInTheDocument();
+    expect(rowTexts(maintenances)).toEqual([
+      [
+        'Database upgrade',
+        'upcoming',
+        expect.stringContaining('Upgrading PostgreSQL'),
+      ],
+    ]);
     expect(screen.getByText('Upgrading PostgreSQL')).toBeInTheDocument();
     expect(screen.getByText(/Components: api-gateway/)).toBeInTheDocument();
   });
@@ -199,6 +207,8 @@ describe('StatusPage', () => {
     expect(await screen.findByText('Elevated latency')).toBeInTheDocument();
     expect(screen.getByText('Database upgrade')).toBeInTheDocument();
     expect(screen.getByText('components failed')).toBeInTheDocument();
+    expect(screen.queryByText(/Last refreshed/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/\d+ component/)).not.toBeInTheDocument();
     expect(screen.queryByText('API Gateway')).not.toBeInTheDocument();
   });
 
@@ -236,5 +246,27 @@ describe('StatusPage', () => {
       await screen.findByText('SRE Portal is unavailable'),
     ).toBeInTheDocument();
     expect(screen.getByText('API Gateway')).toBeInTheDocument();
+  });
+
+  test('the refresh time stays at the list that stopped refreshing', async () => {
+    const time = jest
+      .spyOn(Date.prototype, 'toLocaleTimeString')
+      .mockImplementation(function iso(this: Date) {
+        return this.toISOString();
+      });
+    api.listComponents.mockResolvedValueOnce([makeComponent()]);
+    render();
+    const before = (await screen.findByText(/Last refreshed/)).textContent;
+
+    api.listComponents.mockRejectedValue(new Error('components failed'));
+    api.listIncidents.mockResolvedValue([makeIncident()]);
+    await userEvent
+      .setup()
+      .click(screen.getByRole('button', { name: 'Refresh' }));
+
+    expect(await screen.findByText('components failed')).toBeInTheDocument();
+    expect(await screen.findByText('Elevated latency')).toBeInTheDocument();
+    expect(screen.getByText(/Last refreshed/)).toHaveTextContent(before!);
+    time.mockRestore();
   });
 });

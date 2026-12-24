@@ -9,6 +9,8 @@ import { sreportalApiRef } from '../api';
 import { useDebounced } from '../hooks/useDebounced';
 import { useLoad } from '../hooks/useLoad';
 import { usePortalContext } from '../hooks/usePortalContext';
+import { orDash, plural } from '../utils/format';
+import { DataTable } from './DataTable';
 import { ErrorNotice } from './ErrorNotice';
 import { PageHeader } from './PageHeader';
 import { RefreshBar } from './RefreshBar';
@@ -30,6 +32,29 @@ type Filters = { search: string; state: string };
 
 const NO_FILTERS: Filters = { search: '', state: ALL_STATES };
 
+/**
+ * Header count over all resources. It says how many alerts are active when some
+ * are not, and how many resources are not ready, since their alerts may be
+ * missing. Without any resource there is nothing to count.
+ */
+function countLabel(resources: AlertmanagerResource[]): string | undefined {
+  if (resources.length === 0) {
+    return undefined;
+  }
+  const alerts = resources.flatMap(resource => resource.alerts);
+  const active = alerts.filter(alert => alert.state === 'active').length;
+  const notReady = resources.filter(resource => !resource.ready).length;
+  return [
+    plural(alerts.length, 'alert'),
+    active < alerts.length ? `${active} active` : undefined,
+    notReady > 0
+      ? `${notReady} of ${plural(resources.length, 'Alertmanager')} not ready`
+      : undefined,
+  ]
+    .filter(Boolean)
+    .join(' · ');
+}
+
 function AlertRow(props: { alert: Alert }) {
   const { alert } = props;
   const { alertname, ...otherLabels } = alert.labels;
@@ -40,9 +65,9 @@ function AlertRow(props: { alert: Alert }) {
   return (
     <tr>
       <td>{alertname || alert.fingerprint}</td>
-      <td>{alert.state}</td>
-      <td className="sreportal-wrap">{labels}</td>
-      <td className="sreportal-wrap">{summary}</td>
+      <td>{orDash(alert.state)}</td>
+      <td className="sreportal-wrap">{orDash(labels)}</td>
+      <td className="sreportal-wrap">{orDash(summary)}</td>
     </tr>
   );
 }
@@ -59,24 +84,16 @@ function AlertmanagerSection(props: { resource: AlertmanagerResource }) {
       </Flex>
       {resource.alerts.length === 0 && <Text>No alerts</Text>}
       {resource.alerts.length > 0 && (
-        <table
-          className="sreportal-table"
-          aria-label={`Alerts for ${resource.name}`}
+        <DataTable
+          label={`Alerts for ${resource.name}`}
+          columns={['Alert', 'State', 'Labels', 'Summary']}
         >
-          <thead>
-            <tr>
-              <th>Alert</th>
-              <th>State</th>
-              <th>Labels</th>
-              <th>Summary</th>
-            </tr>
-          </thead>
           <tbody>
             {resource.alerts.map(alert => (
               <AlertRow key={alert.fingerprint} alert={alert} />
             ))}
           </tbody>
-        </table>
+        </DataTable>
       )}
     </Flex>
   );
@@ -97,14 +114,7 @@ function AlertsContent(props: { portal: string }) {
     [api, portal, applied],
   );
   const { data: resources, error, refreshedAt, refresh } = useLoad(fetchAlerts);
-  const alertCount = resources?.reduce(
-    (sum, resource) => sum + resource.alerts.length,
-    0,
-  );
-  const count =
-    alertCount === undefined
-      ? undefined
-      : `${alertCount} ${alertCount === 1 ? 'alert' : 'alerts'}`;
+  const count = resources && countLabel(resources);
 
   return (
     <Flex direction="column" gap="4">

@@ -1,12 +1,13 @@
 import { useCallback, useState } from 'react';
 import { Progress, useApi } from '@backstage/frontend-plugin-api';
-import { Flex, SearchField, Text, TextField } from '@backstage/ui';
+import { Flex, Link, SearchField, Text, TextField } from '@backstage/ui';
 import type { Fqdn } from '@sreportal/plugin-sreportal-common';
 import { sreportalApiRef } from '../api';
 import { useDebounced } from '../hooks/useDebounced';
 import { useLoad } from '../hooks/useLoad';
 import { usePortalContext } from '../hooks/usePortalContext';
-import { safeLink } from '../utils/format';
+import { orDash, plural, safeLink } from '../utils/format';
+import { DataTable, GroupRow } from './DataTable';
 import { ErrorNotice } from './ErrorNotice';
 import { PageHeader } from './PageHeader';
 import { RefreshBar } from './RefreshBar';
@@ -15,17 +16,6 @@ import { RefreshBar } from './RefreshBar';
 const FILTER_DEBOUNCE_MS = 300;
 
 const UNGROUPED = 'Ungrouped';
-
-/** One target as itself, several as a comma-separated list. */
-function formatTargets(targets: string[]): string | undefined {
-  if (targets.length === 0) {
-    return undefined;
-  }
-  if (targets.length === 1) {
-    return targets[0];
-  }
-  return targets.join(', ');
-}
 
 type Filters = { search: string; source: string; namespace: string };
 
@@ -60,9 +50,9 @@ function FqdnName(props: { fqdn: Fqdn }) {
   return (
     <>
       {href ? (
-        <a href={href} target="_blank" rel="noopener noreferrer">
+        <Link href={href} target="_blank" rel="noopener noreferrer">
           {fqdn.name}
-        </a>
+        </Link>
       ) : (
         fqdn.name
       )}
@@ -96,10 +86,7 @@ function LinksContent(props: { portal: string }) {
 
   const groups = groupFqdns(fqdns ?? []);
 
-  const count =
-    fqdns === undefined
-      ? undefined
-      : `${fqdns.length} ${fqdns.length === 1 ? 'FQDN' : 'FQDNs'}`;
+  const count = fqdns && plural(fqdns.length, 'FQDN');
 
   return (
     <Flex direction="column" gap="4">
@@ -130,48 +117,39 @@ function LinksContent(props: { portal: string }) {
       {fqdns === undefined && !error && <Progress />}
       {fqdns?.length === 0 && <Text>No DNS records</Text>}
       {groups.length > 0 && (
-        <table className="sreportal-table" aria-label="DNS records">
-          <thead>
-            <tr>
-              <th>Status</th>
-              <th>FQDN</th>
-              <th>Record type</th>
-              <th>Target</th>
-              <th>Source</th>
-            </tr>
-          </thead>
+        <DataTable
+          label="DNS records"
+          columns={['Status', 'FQDN', 'Record type', 'Target', 'Source']}
+        >
           {groups.map(([group, items]) => (
             <tbody key={group}>
-              <tr>
-                <td colSpan={5}>
-                  <Text as="h3" variant="title-small">
-                    {group}
-                  </Text>
-                </td>
-              </tr>
+              <GroupRow title={group} as="h3" colSpan={5} />
               {items.map(fqdn => {
-                const targets = formatTargets(fqdn.targets);
+                const namespace = fqdn.originRef?.namespace;
                 return (
                   <tr key={`${fqdn.name}/${fqdn.recordType}`}>
-                    <td>{fqdn.syncStatus || '—'}</td>
+                    <td>{orDash(fqdn.syncStatus)}</td>
                     <td className="sreportal-wrap">
                       <FqdnName fqdn={fqdn} />
                     </td>
-                    <td>{fqdn.recordType}</td>
+                    <td>{orDash(fqdn.recordType)}</td>
+                    <td className="sreportal-mono sreportal-wrap">
+                      {orDash(fqdn.targets.join(', '))}
+                    </td>
                     <td className="sreportal-wrap">
-                      {targets ? (
-                        <span className="sreportal-mono">{targets}</span>
-                      ) : (
-                        '—'
+                      {orDash(fqdn.source)}
+                      {namespace && (
+                        <Text as="div" color="secondary">
+                          {namespace}
+                        </Text>
                       )}
                     </td>
-                    <td>{fqdn.source}</td>
                   </tr>
                 );
               })}
             </tbody>
           ))}
-        </table>
+        </DataTable>
       )}
     </Flex>
   );
