@@ -1,6 +1,6 @@
 import { useCallback, useState } from 'react';
 import { Progress, useApi } from '@backstage/frontend-plugin-api';
-import { Badge, Card, CardBody, Flex, Link, Select, Text } from '@backstage/ui';
+import { Flex, Link, Select, Text } from '@backstage/ui';
 import type {
   ReleaseEntry,
   ReleaseList,
@@ -8,9 +8,11 @@ import type {
 import { sreportalApiRef } from '../api';
 import { useLoad } from '../hooks/useLoad';
 import { usePortalContext } from '../hooks/usePortalContext';
-import { formatTime, safeLink } from '../utils/format';
+import { formatTime, plural, safeLink } from '../utils/format';
+import { Cell, DataTable } from './DataTable';
 import { ErrorNotice } from './ErrorNotice';
-import { RefreshBar } from './RefreshBar';
+import { PageHeader } from './PageHeader';
+import { FilterBar } from './FilterBar';
 
 type ReleasesData = {
   /** Days that have releases, latest first. */
@@ -29,30 +31,27 @@ function pickDay(days: string[], selected: string | undefined): string {
   return days[0] ?? '';
 }
 
-function ReleaseItem(props: { entry: ReleaseEntry }) {
+function ReleaseRow(props: { entry: ReleaseEntry }) {
   const { entry } = props;
   const href = safeLink(entry.link);
-  const details = [entry.origin, entry.author, formatTime(entry.date)]
-    .filter(Boolean)
-    .join(' · ');
   return (
-    <Card>
-      <CardBody>
-        <Flex direction="column" gap="1">
-          <Flex align="center" gap="2">
-            <Text weight="bold">{entry.version}</Text>
-            {entry.type && <Badge>{entry.type}</Badge>}
-          </Flex>
-          {details && <Text color="secondary">{details}</Text>}
-          {entry.message && <Text>{entry.message}</Text>}
-          {href && (
+    <tr>
+      <Cell>{entry.version}</Cell>
+      <Cell>{entry.type}</Cell>
+      <Cell>{entry.origin}</Cell>
+      <Cell>{entry.author}</Cell>
+      <Cell>{formatTime(entry.date)}</Cell>
+      <Cell>
+        {entry.message}
+        {href && (
+          <Text as="div">
             <Link href={href} target="_blank" rel="noopener noreferrer">
               Release link
             </Link>
-          )}
-        </Flex>
-      </CardBody>
-    </Card>
+          </Text>
+        )}
+      </Cell>
+    </tr>
   );
 }
 
@@ -92,10 +91,17 @@ function ReleasesContent(props: { portal: string }) {
   const { data, error, refreshedAt, refresh } = useLoad(fetchReleases);
   const shownDay = data ? pickDay(data.days, selectedDay) : '';
   const dayReady = data !== undefined && data.day === shownDay;
+  const count = dayReady ? plural(data.entries.length, 'release') : undefined;
 
   return (
     <Flex direction="column" gap="4">
-      <RefreshBar refreshedAt={refreshedAt} onRefresh={refresh}>
+      <PageHeader
+        title="Recent releases"
+        count={count}
+        refreshedAt={refreshedAt}
+        onRefresh={refresh}
+      />
+      <FilterBar>
         {data && data.days.length > 0 && (
           <Select
             label="Day"
@@ -104,7 +110,7 @@ function ReleasesContent(props: { portal: string }) {
             onChange={key => setSelectedDay(String(key))}
           />
         )}
-      </RefreshBar>
+      </FilterBar>
       {error && <ErrorNotice error={error} />}
       {(data === undefined || !dayReady) && !error && <Progress />}
       {data && data.days.length === 0 && <Text>No releases</Text>}
@@ -114,9 +120,25 @@ function ReleasesContent(props: { portal: string }) {
             Releases are kept for {data.ttlDays} days
           </Text>
           {data.entries.length === 0 && <Text>No releases on {data.day}</Text>}
-          {data.entries.map((entry, index) => (
-            <ReleaseItem key={entryKey(entry, index)} entry={entry} />
-          ))}
+          {data.entries.length > 0 && (
+            <DataTable
+              label="Releases"
+              columns={[
+                'Version',
+                'Type',
+                'Origin',
+                'Author',
+                'Date',
+                'Message',
+              ]}
+            >
+              <tbody>
+                {data.entries.map((entry, index) => (
+                  <ReleaseRow key={entryKey(entry, index)} entry={entry} />
+                ))}
+              </tbody>
+            </DataTable>
+          )}
         </>
       )}
     </Flex>

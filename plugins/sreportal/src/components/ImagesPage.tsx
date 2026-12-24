@@ -1,21 +1,17 @@
 import { useCallback, useState } from 'react';
 import { Progress, useApi } from '@backstage/frontend-plugin-api';
-import {
-  Badge,
-  Card,
-  CardBody,
-  Flex,
-  SearchField,
-  Select,
-  Text,
-} from '@backstage/ui';
+import { Flex, SearchField, Select, Text } from '@backstage/ui';
 import type { Image, WorkloadRef } from '@sreportal/plugin-sreportal-common';
 import { sreportalApiRef } from '../api';
 import { useDebounced } from '../hooks/useDebounced';
 import { useLoad } from '../hooks/useLoad';
 import { usePortalContext } from '../hooks/usePortalContext';
+import { plural } from '../utils/format';
+import { groupByName } from '../utils/groupByName';
+import { Cell, DataTable } from './DataTable';
 import { ErrorNotice } from './ErrorNotice';
-import { RefreshBar } from './RefreshBar';
+import { PageHeader } from './PageHeader';
+import { FilterBar } from './FilterBar';
 
 /** Delay between the last keystroke in the search and the request. */
 const FILTER_DEBOUNCE_MS = 300;
@@ -38,16 +34,6 @@ type Filters = { search: string; tagType: string };
 
 const NO_FILTERS: Filters = { search: '', tagType: ALL_TAG_TYPES };
 
-/** Registry name to its images, registries sorted by name. */
-function groupByRegistry(images: Image[]): [string, Image[]][] {
-  const groups = new Map<string, Image[]>();
-  for (const image of images) {
-    const name = image.registry || UNKNOWN_REGISTRY;
-    groups.set(name, [...(groups.get(name) ?? []), image]);
-  }
-  return [...groups.entries()].sort(([a], [b]) => a.localeCompare(b));
-}
-
 function imageKey(image: Image): string {
   return `${image.registry}/${image.repository}:${image.tag}`;
 }
@@ -68,38 +54,34 @@ function workloadKey(workload: WorkloadRef): string {
   ].join('/');
 }
 
-function ImageItem(props: { image: Image }) {
+function ImageRow(props: { image: Image }) {
   const { image } = props;
   return (
-    <Card>
-      <CardBody>
-        <Flex direction="column" gap="1">
-          <Flex align="center" gap="2">
-            <Text weight="bold">{`${image.repository}:${image.tag}`}</Text>
-            {image.tagType && <Badge>{image.tagType}</Badge>}
-            {image.changeType !== 'none' && <Badge>{image.changeType}</Badge>}
-          </Flex>
-          {image.upgradeAvailable && (
-            <Text>{`Upgrade available: ${image.latestVersion}`}</Text>
-          )}
-          {image.originalImage && image.mutatedImage && (
-            <Text color="secondary">
-              {`${image.originalImage} → ${image.mutatedImage}`}
-            </Text>
-          )}
-          {image.latestError && (
-            <Text color="secondary">
-              {`Version lookup failed: ${image.latestError}`}
-            </Text>
-          )}
-          {image.workloads.map(workload => (
-            <Text key={workloadKey(workload)} color="secondary">
-              {describeWorkload(workload)}
-            </Text>
-          ))}
-        </Flex>
-      </CardBody>
-    </Card>
+    <tr>
+      <Cell mono>{`${image.repository}:${image.tag}`}</Cell>
+      <Cell>{image.tagType}</Cell>
+      <Cell>{image.changeType !== 'none' && image.changeType}</Cell>
+      <Cell>
+        {image.upgradeAvailable && (
+          <Text as="div">{`Upgrade available: ${image.latestVersion}`}</Text>
+        )}
+        {image.originalImage && image.mutatedImage && (
+          <Text as="div" color="secondary">
+            {`${image.originalImage} → ${image.mutatedImage}`}
+          </Text>
+        )}
+        {image.latestError && (
+          <Text as="div" color="secondary">
+            {`Version lookup failed: ${image.latestError}`}
+          </Text>
+        )}
+        {image.workloads.map(workload => (
+          <Text key={workloadKey(workload)} as="div" color="secondary">
+            {describeWorkload(workload)}
+          </Text>
+        ))}
+      </Cell>
+    </tr>
   );
 }
 
@@ -121,10 +103,17 @@ function ImagesContent(props: { portal: string }) {
     [api, portal, applied],
   );
   const { data: images, error, refreshedAt, refresh } = useLoad(fetchImages);
+  const count = images && plural(images.length, 'image');
 
   return (
     <Flex direction="column" gap="4">
-      <RefreshBar refreshedAt={refreshedAt} onRefresh={refresh}>
+      <PageHeader
+        title="Image inventory"
+        count={count}
+        refreshedAt={refreshedAt}
+        onRefresh={refresh}
+      />
+      <FilterBar>
         <SearchField
           label="Search"
           value={filters.search}
@@ -136,19 +125,28 @@ function ImagesContent(props: { portal: string }) {
           value={filters.tagType}
           onChange={key => setFilters(f => ({ ...f, tagType: String(key) }))}
         />
-      </RefreshBar>
+      </FilterBar>
       {error && <ErrorNotice error={error} />}
       {images === undefined && !error && <Progress />}
       {images?.length === 0 && <Text>No images</Text>}
-      {groupByRegistry(images ?? []).map(([registry, items]) => (
+      {groupByName(images ?? [], image => [
+        image.registry || UNKNOWN_REGISTRY,
+      ]).map(([registry, items]) => (
         <section key={registry} aria-label={`Registry ${registry}`}>
           <Flex direction="column" gap="2">
             <Text as="h3" variant="title-small">
               {registry}
             </Text>
-            {items.map(image => (
-              <ImageItem key={imageKey(image)} image={image} />
-            ))}
+            <DataTable
+              label={`Images for ${registry}`}
+              columns={['Image', 'Tag type', 'Change', 'Details']}
+            >
+              <tbody>
+                {items.map(image => (
+                  <ImageRow key={imageKey(image)} image={image} />
+                ))}
+              </tbody>
+            </DataTable>
           </Flex>
         </section>
       ))}

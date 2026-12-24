@@ -1,4 +1,4 @@
-import { screen, waitFor } from '@testing-library/react';
+import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { Outlet, Route, Routes } from 'react-router-dom';
 import type {
@@ -10,6 +10,7 @@ import {
   createApiMock,
   makePortal,
   renderWithApi,
+  rowTexts,
   type SreportalApiMock,
 } from '../testUtils';
 import { ReleasesPage } from './ReleasesPage';
@@ -72,10 +73,24 @@ describe('ReleasesPage', () => {
     );
     api.listReleases.mockResolvedValue(makeList());
     render();
-    expect(await screen.findByText('1.43.0')).toBeInTheDocument();
-    expect(screen.getByText('deployment')).toBeInTheDocument();
-    expect(screen.getByText('Ship the new dashboard')).toBeInTheDocument();
-    expect(screen.getByText(/alice/)).toBeInTheDocument();
+    const table = await screen.findByRole('table', { name: 'Releases' });
+    expect(rowTexts(table)).toEqual([
+      [
+        '1.43.0',
+        'deployment',
+        'github-actions',
+        'alice',
+        new Date('2026-12-24T09:30:00Z').toLocaleString(),
+        'Ship the new dashboard',
+      ],
+    ]);
+    expect(
+      screen.getByRole('heading', { name: 'Recent releases' }),
+    ).toBeInTheDocument();
+    expect(screen.getByText('1 release')).toBeInTheDocument();
+    expect(
+      screen.getByText('Releases are kept for 30 days'),
+    ).toBeInTheDocument();
     expect(api.listReleaseDays).toHaveBeenCalledWith('main');
     expect(api.listReleases).toHaveBeenCalledWith('main', {
       day: '2026-12-24',
@@ -137,6 +152,7 @@ describe('ReleasesPage', () => {
     expect(
       screen.queryByText('No releases on 2026-12-24'),
     ).not.toBeInTheDocument();
+    expect(screen.queryByText('1 release')).not.toBeInTheDocument();
 
     resolveNext(
       makeList({
@@ -160,12 +176,26 @@ describe('ReleasesPage', () => {
       }),
     );
     render();
-    await screen.findAllByText('1.43.0');
-    expect(screen.getAllByRole('article')).toHaveLength(2);
+    const table = await screen.findByRole('table', { name: 'Releases' });
+    expect(within(table).getAllByText('1.43.0')).toHaveLength(2);
     expect(
       errors.mock.calls.filter(call => String(call[0]).includes('same key')),
     ).toEqual([]);
     errors.mockRestore();
+  });
+
+  test('shows a dash for missing values', async () => {
+    api.listReleaseDays.mockResolvedValue(makeDays());
+    api.listReleases.mockResolvedValue(
+      makeList({
+        entries: [makeEntry({ origin: '', author: '', date: '', message: '' })],
+      }),
+    );
+    render();
+    const table = await screen.findByRole('table', { name: 'Releases' });
+    expect(rowTexts(table)).toEqual([
+      ['1.43.0', 'deployment', '—', '—', '—', '—'],
+    ]);
   });
 
   test('links an http(s) release link', async () => {

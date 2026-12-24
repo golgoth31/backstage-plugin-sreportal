@@ -1,6 +1,6 @@
 import { useCallback } from 'react';
 import { Progress, useApi } from '@backstage/frontend-plugin-api';
-import { Badge, Card, CardBody, Flex, Text } from '@backstage/ui';
+import { Flex, Text } from '@backstage/ui';
 import type {
   Component,
   Incident,
@@ -9,48 +9,33 @@ import type {
 import { sreportalApiRef } from '../api';
 import { useLoad, type LoadState } from '../hooks/useLoad';
 import { usePortalContext } from '../hooks/usePortalContext';
-import { formatTime } from '../utils/format';
+import { formatTime, joinDetails, plural } from '../utils/format';
+import { groupByName, UNGROUPED } from '../utils/groupByName';
+import { Cell, DataTable, GroupRow } from './DataTable';
 import { ErrorNotice } from './ErrorNotice';
-import { RefreshBar } from './RefreshBar';
+import { PageHeader } from './PageHeader';
 
-const UNGROUPED = 'Ungrouped';
+const COMPONENT_COLUMNS = ['Name', 'Status', 'Description'];
 
 function isSettled<T>(load: LoadState<T>): boolean {
   return load.data !== undefined || load.error !== undefined;
 }
 
-function latestRefresh(...dates: Array<Date | undefined>): Date | undefined {
+/**
+ * The oldest of `dates`, so that the header never makes a list that stopped
+ * refreshing look fresh. `undefined` until every list has loaded once.
+ */
+function oldestRefresh(...dates: Array<Date | undefined>): Date | undefined {
   const present = dates.filter((date): date is Date => date !== undefined);
-  if (present.length === 0) {
+  if (present.length < dates.length) {
     return undefined;
   }
-  return present.reduce((latest, date) => (date > latest ? date : latest));
+  return present.reduce((oldest, date) => (date < oldest ? date : oldest));
 }
 
 /** `partial_outage` to `partial outage`. */
 function statusLabel(status: string): string {
   return status.replace(/_/g, ' ');
-}
-
-/** Group name to its components, groups sorted by name with `Ungrouped` last. */
-function groupComponents(components: Component[]): [string, Component[]][] {
-  const groups = new Map<string, Component[]>();
-  for (const component of components) {
-    const name = component.group || UNGROUPED;
-    groups.set(name, [...(groups.get(name) ?? []), component]);
-  }
-  return [...groups.entries()].sort(([a], [b]) => {
-    if (a === b) {
-      return 0;
-    }
-    if (a === UNGROUPED) {
-      return 1;
-    }
-    if (b === UNGROUPED) {
-      return -1;
-    }
-    return a.localeCompare(b);
-  });
 }
 
 function Section(props: {
@@ -61,7 +46,7 @@ function Section(props: {
 }) {
   return (
     <Flex direction="column" gap="2">
-      <Text as="h2" variant="title-small">
+      <Text as="h3" variant="title-small">
         {props.title}
       </Text>
       {props.isEmpty ? <Text>{props.empty}</Text> : props.children}
@@ -69,82 +54,80 @@ function Section(props: {
   );
 }
 
-function ComponentCard(props: { component: Component }) {
+function ComponentRow(props: { component: Component }) {
   const { component } = props;
   return (
-    <Card>
-      <CardBody>
-        <Flex direction="column" gap="1">
-          <Flex align="center" gap="2">
-            <Text weight="bold">{component.displayName || component.name}</Text>
-            <Badge>{statusLabel(component.computedStatus)}</Badge>
-          </Flex>
-          {component.description && (
-            <Text color="secondary">{component.description}</Text>
-          )}
-        </Flex>
-      </CardBody>
-    </Card>
+    <tr>
+      <Cell>{component.displayName || component.name}</Cell>
+      <Cell>{statusLabel(component.computedStatus)}</Cell>
+      <Cell>{component.description}</Cell>
+    </tr>
   );
 }
 
-function IncidentCard(props: { incident: Incident }) {
-  const { incident } = props;
-  const latest = incident.updates[incident.updates.length - 1];
+function incidentDetails(incident: Incident): string {
   const started = formatTime(incident.startedAt);
   const resolved = formatTime(incident.resolvedAt);
-  const details = [
+  return joinDetails(
     incident.components.length > 0
       ? `Components: ${incident.components.join(', ')}`
       : undefined,
     started ? `Started ${started}` : undefined,
     resolved ? `Resolved ${resolved}` : undefined,
-  ]
-    .filter(Boolean)
-    .join(' · ');
-  return (
-    <Card>
-      <CardBody>
-        <Flex direction="column" gap="1">
-          <Flex align="center" gap="2">
-            <Text weight="bold">{incident.title}</Text>
-            <Badge>{incident.severity}</Badge>
-            <Badge>{incident.currentPhase}</Badge>
-          </Flex>
-          {details && <Text color="secondary">{details}</Text>}
-          {latest?.message && <Text>{latest.message}</Text>}
-        </Flex>
-      </CardBody>
-    </Card>
   );
 }
 
-function MaintenanceCard(props: { maintenance: Maintenance }) {
-  const { maintenance } = props;
+function IncidentRow(props: { incident: Incident }) {
+  const { incident } = props;
+  const latest = incident.updates[incident.updates.length - 1];
+  const details = incidentDetails(incident);
+  return (
+    <tr>
+      <Cell>{incident.title}</Cell>
+      <Cell>{incident.severity}</Cell>
+      <Cell>{incident.currentPhase}</Cell>
+      <Cell>
+        {details && (
+          <Text as="div" color="secondary">
+            {details}
+          </Text>
+        )}
+        {latest?.message && <Text as="div">{latest.message}</Text>}
+      </Cell>
+    </tr>
+  );
+}
+
+function maintenanceDetails(maintenance: Maintenance): string {
   const start = formatTime(maintenance.scheduledStart);
   const end = formatTime(maintenance.scheduledEnd);
-  const details = [
+  return joinDetails(
     maintenance.components.length > 0
       ? `Components: ${maintenance.components.join(', ')}`
       : undefined,
     start ? `From ${start}` : undefined,
     end ? `Until ${end}` : undefined,
-  ]
-    .filter(Boolean)
-    .join(' · ');
+  );
+}
+
+function MaintenanceRow(props: { maintenance: Maintenance }) {
+  const { maintenance } = props;
+  const details = maintenanceDetails(maintenance);
   return (
-    <Card>
-      <CardBody>
-        <Flex direction="column" gap="1">
-          <Flex align="center" gap="2">
-            <Text weight="bold">{maintenance.title}</Text>
-            <Badge>{statusLabel(maintenance.phase)}</Badge>
-          </Flex>
-          {details && <Text color="secondary">{details}</Text>}
-          {maintenance.description && <Text>{maintenance.description}</Text>}
-        </Flex>
-      </CardBody>
-    </Card>
+    <tr>
+      <Cell>{maintenance.title}</Cell>
+      <Cell>{statusLabel(maintenance.phase)}</Cell>
+      <Cell>
+        {details && (
+          <Text as="div" color="secondary">
+            {details}
+          </Text>
+        )}
+        {maintenance.description && (
+          <Text as="div">{maintenance.description}</Text>
+        )}
+      </Cell>
+    </tr>
   );
 }
 
@@ -181,15 +164,21 @@ function StatusContent(props: { portal: string }) {
 
   const ready =
     isSettled(components) && isSettled(incidents) && isSettled(maintenances);
-  const refreshedAt = latestRefresh(
+  const refreshedAt = oldestRefresh(
     components.refreshedAt,
     incidents.refreshedAt,
     maintenances.refreshedAt,
   );
+  const count = components.data && plural(components.data.length, 'component');
 
   return (
     <Flex direction="column" gap="4">
-      <RefreshBar refreshedAt={refreshedAt} onRefresh={refresh} />
+      <PageHeader
+        title="System status"
+        count={count}
+        refreshedAt={refreshedAt}
+        onRefresh={refresh}
+      />
       {!ready && <Progress />}
       {ready && (
         <>
@@ -200,16 +189,27 @@ function StatusContent(props: { portal: string }) {
               empty="No components"
               isEmpty={components.data.length === 0}
             >
-              {groupComponents(components.data).map(([group, items]) => (
-                <Flex key={group} direction="column" gap="2">
-                  <Text as="h3" variant="body-large" weight="bold">
-                    {group}
-                  </Text>
-                  {items.map(component => (
-                    <ComponentCard key={component.name} component={component} />
-                  ))}
-                </Flex>
-              ))}
+              <DataTable label="Components" columns={COMPONENT_COLUMNS}>
+                {groupByName(
+                  components.data,
+                  component => [component.group || UNGROUPED],
+                  UNGROUPED,
+                ).map(([group, items]) => (
+                  <tbody key={group}>
+                    <GroupRow
+                      title={group}
+                      as="h4"
+                      colSpan={COMPONENT_COLUMNS.length}
+                    />
+                    {items.map(component => (
+                      <ComponentRow
+                        key={component.name}
+                        component={component}
+                      />
+                    ))}
+                  </tbody>
+                ))}
+              </DataTable>
             </Section>
           )}
           {incidents.error && <ErrorNotice error={incidents.error} />}
@@ -219,9 +219,16 @@ function StatusContent(props: { portal: string }) {
               empty="No incidents"
               isEmpty={incidents.data.length === 0}
             >
-              {incidents.data.map(incident => (
-                <IncidentCard key={incident.name} incident={incident} />
-              ))}
+              <DataTable
+                label="Incidents"
+                columns={['Title', 'Severity', 'Phase', 'Details']}
+              >
+                <tbody>
+                  {incidents.data.map(incident => (
+                    <IncidentRow key={incident.name} incident={incident} />
+                  ))}
+                </tbody>
+              </DataTable>
             </Section>
           )}
           {maintenances.error && <ErrorNotice error={maintenances.error} />}
@@ -231,12 +238,19 @@ function StatusContent(props: { portal: string }) {
               empty="No maintenances"
               isEmpty={maintenances.data.length === 0}
             >
-              {maintenances.data.map(maintenance => (
-                <MaintenanceCard
-                  key={maintenance.name}
-                  maintenance={maintenance}
-                />
-              ))}
+              <DataTable
+                label="Maintenances"
+                columns={['Title', 'Phase', 'Details']}
+              >
+                <tbody>
+                  {maintenances.data.map(maintenance => (
+                    <MaintenanceRow
+                      key={maintenance.name}
+                      maintenance={maintenance}
+                    />
+                  ))}
+                </tbody>
+              </DataTable>
             </Section>
           )}
         </>

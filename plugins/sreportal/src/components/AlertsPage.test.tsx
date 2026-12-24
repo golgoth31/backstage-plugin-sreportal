@@ -9,6 +9,7 @@ import {
   createApiMock,
   makePortal,
   renderWithApi,
+  rowTexts,
   type SreportalApiMock,
 } from '../testUtils';
 import { AlertsPage } from './AlertsPage';
@@ -68,13 +69,22 @@ describe('AlertsPage', () => {
   test('lists the Alertmanager resource and its active alert', async () => {
     api.listAlerts.mockResolvedValue([makeResource()]);
     render();
-    expect(await screen.findByText('HighErrorRate')).toBeInTheDocument();
+    const table = await screen.findByRole('table', {
+      name: 'Alerts for main-alertmanager',
+    });
+    expect(rowTexts(table)).toEqual([
+      ['HighErrorRate', 'active', 'severity=critical', 'Error rate above 5%'],
+    ]);
+    expect(
+      screen.getByRole('heading', { name: 'Active alerts' }),
+    ).toBeInTheDocument();
+    expect(screen.getByText('1 alert')).toBeInTheDocument();
     expect(screen.getByText('main-alertmanager')).toBeInTheDocument();
-    // The state filter lists the same words as options, so scope to the alert.
-    const [alert] = screen.getAllByRole('article');
-    expect(within(alert).getByText('active')).toBeInTheDocument();
-    expect(screen.getByText('Error rate above 5%')).toBeInTheDocument();
-    expect(screen.getByText('severity=critical')).toBeInTheDocument();
+    expect(
+      within(table)
+        .getAllByRole('columnheader')
+        .map(header => header.textContent),
+    ).toEqual(['Alert', 'State', 'Labels', 'Summary']);
     expect(api.listAlerts).toHaveBeenCalledWith('main', {
       search: undefined,
       state: undefined,
@@ -92,14 +102,51 @@ describe('AlertsPage', () => {
       }),
     ]);
     render();
-    await screen.findAllByText('HighErrorRate');
-    expect(screen.getAllByText('HighErrorRate')).toHaveLength(2);
-    const [, second] = screen.getAllByRole('article');
+    const table = await screen.findByRole('table', {
+      name: 'Alerts for main-alertmanager',
+    });
+    expect(within(table).getAllByText('HighErrorRate')).toHaveLength(2);
+    const [, , second] = within(table).getAllByRole('row');
     expect(within(second).getByText('suppressed')).toBeInTheDocument();
     expect(
       errors.mock.calls.filter(call => String(call[0]).includes('same key')),
     ).toEqual([]);
     errors.mockRestore();
+  });
+
+  test('counts the alerts of all resources and says how many are active', async () => {
+    api.listAlerts.mockResolvedValue([
+      makeResource({
+        alerts: [
+          makeAlert({ fingerprint: 'a' }),
+          makeAlert({ fingerprint: 'b', state: 'suppressed' }),
+        ],
+      }),
+      makeResource({ name: 'other-alertmanager' }),
+    ]);
+    render();
+    expect(await screen.findByText('3 alerts · 2 active')).toBeInTheDocument();
+  });
+
+  test('the count says when an Alertmanager was not read', async () => {
+    api.listAlerts.mockResolvedValue([
+      makeResource({ ready: false, alerts: [] }),
+    ]);
+    render();
+    expect(
+      await screen.findByText('0 alerts · 1 of 1 Alertmanager not ready'),
+    ).toBeInTheDocument();
+  });
+
+  test('shows a dash for an alert without labels or summary', async () => {
+    api.listAlerts.mockResolvedValue([
+      makeResource({
+        alerts: [makeAlert({ labels: { alertname: 'Bare' }, annotations: {} })],
+      }),
+    ]);
+    render();
+    const table = await screen.findByRole('table');
+    expect(rowTexts(table)).toEqual([['Bare', 'active', '—', '—']]);
   });
 
   test('falls back to the fingerprint without an alertname label', async () => {
@@ -132,6 +179,7 @@ describe('AlertsPage', () => {
     expect(
       await screen.findByText('No Alertmanager resources'),
     ).toBeInTheDocument();
+    expect(screen.queryByText(/\d+ alert/)).not.toBeInTheDocument();
   });
 
   test('passes the search and state filters to listAlerts', async () => {
@@ -177,6 +225,7 @@ describe('AlertsPage', () => {
     expect(
       await screen.findByText('portal "main" not found'),
     ).toBeInTheDocument();
+    expect(screen.queryByText(/\d+ alert/)).not.toBeInTheDocument();
   });
 
   test('backend 502 shows SRE Portal is unavailable', async () => {

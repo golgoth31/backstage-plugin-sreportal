@@ -1,14 +1,6 @@
 import { useCallback, useState } from 'react';
 import { Progress, useApi } from '@backstage/frontend-plugin-api';
-import {
-  Badge,
-  Card,
-  CardBody,
-  Flex,
-  SearchField,
-  Select,
-  Text,
-} from '@backstage/ui';
+import { Badge, Flex, SearchField, Select, Text } from '@backstage/ui';
 import type {
   Alert,
   AlertmanagerResource,
@@ -17,8 +9,11 @@ import { sreportalApiRef } from '../api';
 import { useDebounced } from '../hooks/useDebounced';
 import { useLoad } from '../hooks/useLoad';
 import { usePortalContext } from '../hooks/usePortalContext';
+import { joinDetails, plural } from '../utils/format';
+import { Cell, DataTable } from './DataTable';
 import { ErrorNotice } from './ErrorNotice';
-import { RefreshBar } from './RefreshBar';
+import { PageHeader } from './PageHeader';
+import { FilterBar } from './FilterBar';
 
 /** Delay between the last keystroke in the search and the request. */
 const FILTER_DEBOUNCE_MS = 300;
@@ -37,7 +32,28 @@ type Filters = { search: string; state: string };
 
 const NO_FILTERS: Filters = { search: '', state: ALL_STATES };
 
-function AlertItem(props: { alert: Alert }) {
+/**
+ * Header count over all resources. It says how many alerts are active when some
+ * are not, and how many resources are not ready, since their alerts may be
+ * missing. Without any resource there is nothing to count.
+ */
+function countLabel(resources: AlertmanagerResource[]): string | undefined {
+  if (resources.length === 0) {
+    return undefined;
+  }
+  const alerts = resources.flatMap(resource => resource.alerts);
+  const active = alerts.filter(alert => alert.state === 'active').length;
+  const notReady = resources.filter(resource => !resource.ready).length;
+  return joinDetails(
+    plural(alerts.length, 'alert'),
+    active < alerts.length ? `${active} active` : undefined,
+    notReady > 0
+      ? `${notReady} of ${plural(resources.length, 'Alertmanager')} not ready`
+      : undefined,
+  );
+}
+
+function AlertRow(props: { alert: Alert }) {
   const { alert } = props;
   const { alertname, ...otherLabels } = alert.labels;
   const labels = Object.entries(otherLabels)
@@ -45,18 +61,12 @@ function AlertItem(props: { alert: Alert }) {
     .join(' · ');
   const summary = alert.annotations.summary;
   return (
-    <Card>
-      <CardBody>
-        <Flex direction="column" gap="1">
-          <Flex align="center" gap="2">
-            <Text weight="bold">{alertname || alert.fingerprint}</Text>
-            <Badge>{alert.state}</Badge>
-          </Flex>
-          {labels && <Text color="secondary">{labels}</Text>}
-          {summary && <Text color="secondary">{summary}</Text>}
-        </Flex>
-      </CardBody>
-    </Card>
+    <tr>
+      <Cell>{alertname || alert.fingerprint}</Cell>
+      <Cell>{alert.state}</Cell>
+      <Cell>{labels}</Cell>
+      <Cell>{summary}</Cell>
+    </tr>
   );
 }
 
@@ -71,9 +81,18 @@ function AlertmanagerSection(props: { resource: AlertmanagerResource }) {
         {!resource.ready && <Badge>Not ready</Badge>}
       </Flex>
       {resource.alerts.length === 0 && <Text>No alerts</Text>}
-      {resource.alerts.map(alert => (
-        <AlertItem key={alert.fingerprint} alert={alert} />
-      ))}
+      {resource.alerts.length > 0 && (
+        <DataTable
+          label={`Alerts for ${resource.name}`}
+          columns={['Alert', 'State', 'Labels', 'Summary']}
+        >
+          <tbody>
+            {resource.alerts.map(alert => (
+              <AlertRow key={alert.fingerprint} alert={alert} />
+            ))}
+          </tbody>
+        </DataTable>
+      )}
     </Flex>
   );
 }
@@ -93,10 +112,17 @@ function AlertsContent(props: { portal: string }) {
     [api, portal, applied],
   );
   const { data: resources, error, refreshedAt, refresh } = useLoad(fetchAlerts);
+  const count = resources && countLabel(resources);
 
   return (
     <Flex direction="column" gap="4">
-      <RefreshBar refreshedAt={refreshedAt} onRefresh={refresh}>
+      <PageHeader
+        title="Active alerts"
+        count={count}
+        refreshedAt={refreshedAt}
+        onRefresh={refresh}
+      />
+      <FilterBar>
         <SearchField
           label="Search"
           value={filters.search}
@@ -108,7 +134,7 @@ function AlertsContent(props: { portal: string }) {
           value={filters.state}
           onChange={key => setFilters(f => ({ ...f, state: String(key) }))}
         />
-      </RefreshBar>
+      </FilterBar>
       {error && <ErrorNotice error={error} />}
       {resources === undefined && !error && <Progress />}
       {resources?.length === 0 && <Text>No Alertmanager resources</Text>}

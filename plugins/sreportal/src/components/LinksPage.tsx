@@ -1,95 +1,45 @@
 import { useCallback, useState } from 'react';
 import { Progress, useApi } from '@backstage/frontend-plugin-api';
-import {
-  Card,
-  CardBody,
-  Flex,
-  Grid,
-  SearchField,
-  Text,
-  TextField,
-} from '@backstage/ui';
+import { Flex, Link, SearchField, Text, TextField } from '@backstage/ui';
 import type { Fqdn } from '@sreportal/plugin-sreportal-common';
 import { sreportalApiRef } from '../api';
 import { useDebounced } from '../hooks/useDebounced';
 import { useLoad } from '../hooks/useLoad';
 import { usePortalContext } from '../hooks/usePortalContext';
-import { safeLink } from '../utils/format';
+import { orDash, plural, safeLink } from '../utils/format';
+import { groupByName, UNGROUPED } from '../utils/groupByName';
+import { Cell, DataTable, GroupRow } from './DataTable';
 import { ErrorNotice } from './ErrorNotice';
-import { RefreshBar } from './RefreshBar';
+import { PageHeader } from './PageHeader';
+import { FilterBar } from './FilterBar';
 
 /** Delay between the last keystroke in a filter and the request. */
 const FILTER_DEBOUNCE_MS = 300;
 
-const UNGROUPED = 'Ungrouped';
-
-/** One target as itself, several as a comma-separated list. */
-function formatTargets(targets: string[]): string | undefined {
-  if (targets.length === 0) {
-    return undefined;
-  }
-  if (targets.length === 1) {
-    return targets[0];
-  }
-  return targets.join(', ');
-}
+const COLUMNS = ['Status', 'FQDN', 'Record type', 'Target', 'Source'];
 
 type Filters = { search: string; source: string; namespace: string };
 
 const NO_FILTERS: Filters = { search: '', source: '', namespace: '' };
 
-/** Group name to its FQDNs, groups sorted by name with `Ungrouped` last. */
-export function groupFqdns(fqdns: Fqdn[]): [string, Fqdn[]][] {
-  const groups = new Map<string, Fqdn[]>();
-  for (const fqdn of fqdns) {
-    const names = fqdn.groups?.length ? fqdn.groups : [UNGROUPED];
-    for (const name of names) {
-      groups.set(name, [...(groups.get(name) ?? []), fqdn]);
-    }
-  }
-  return [...groups.entries()].sort(([a], [b]) => {
-    if (a === b) {
-      return 0;
-    }
-    if (a === UNGROUPED) {
-      return 1;
-    }
-    if (b === UNGROUPED) {
-      return -1;
-    }
-    return a.localeCompare(b);
-  });
-}
-
-function FqdnCard(props: { fqdn: Fqdn }) {
+function FqdnName(props: { fqdn: Fqdn }) {
   const { fqdn } = props;
   const href = safeLink(fqdn.bookmark?.url);
-  const namespace = fqdn.originRef?.namespace;
-  const details = [fqdn.recordType, fqdn.source, namespace]
-    .filter(Boolean)
-    .join(' · ');
-  const targets = formatTargets(fqdn.targets);
-  const body = (
-    <CardBody>
-      <Flex direction="column" gap="1">
-        <Text weight="bold">{fqdn.name}</Text>
-        {details && <Text color="secondary">{details}</Text>}
-        {targets && <Text color="secondary">{targets}</Text>}
-        {fqdn.description && <Text color="secondary">{fqdn.description}</Text>}
-      </Flex>
-    </CardBody>
-  );
-  return href ? (
-    <Card
-      href={href}
-      label={`Open ${fqdn.name}`}
-      target="_blank"
-      rel="noopener noreferrer"
-    >
-      {body}
-    </Card>
-  ) : (
-    <Card>{body}</Card>
+  return (
+    <>
+      {href ? (
+        <Link href={href} target="_blank" rel="noopener noreferrer">
+          {fqdn.name}
+        </Link>
+      ) : (
+        fqdn.name
+      )}
+      {fqdn.description ? (
+        <Text as="div" color="secondary">
+          {fqdn.description}
+        </Text>
+      ) : null}
+    </>
   );
 }
 
@@ -112,11 +62,23 @@ function LinksContent(props: { portal: string }) {
   );
   const { data: fqdns, error, refreshedAt, refresh } = useLoad(fetchFqdns);
 
-  const groups = groupFqdns(fqdns ?? []);
+  const groups = groupByName(
+    fqdns ?? [],
+    fqdn => (fqdn.groups?.length ? fqdn.groups : [UNGROUPED]),
+    UNGROUPED,
+  );
+
+  const count = fqdns && plural(fqdns.length, 'FQDN');
 
   return (
     <Flex direction="column" gap="4">
-      <RefreshBar refreshedAt={refreshedAt} onRefresh={refresh}>
+      <PageHeader
+        title="DNS Links"
+        count={count}
+        refreshedAt={refreshedAt}
+        onRefresh={refresh}
+      />
+      <FilterBar>
         <SearchField
           label="Search"
           value={filters.search}
@@ -132,24 +94,40 @@ function LinksContent(props: { portal: string }) {
           value={filters.namespace}
           onChange={namespace => setFilters(f => ({ ...f, namespace }))}
         />
-      </RefreshBar>
+      </FilterBar>
       {error && <ErrorNotice error={error} />}
       {fqdns === undefined && !error && <Progress />}
       {fqdns?.length === 0 && <Text>No DNS records</Text>}
-      {groups.map(([group, items]) => (
-        <Flex key={group} direction="column" gap="2">
-          <Text as="h3" variant="title-small">
-            {group}
-          </Text>
-          <Grid.Root columns={{ initial: '1', md: '3' }} gap="3">
-            {items.map(fqdn => (
-              <Grid.Item key={`${fqdn.name}/${fqdn.recordType}`}>
-                <FqdnCard fqdn={fqdn} />
-              </Grid.Item>
-            ))}
-          </Grid.Root>
-        </Flex>
-      ))}
+      {groups.length > 0 && (
+        <DataTable label="DNS records" columns={COLUMNS}>
+          {groups.map(([group, items]) => (
+            <tbody key={group}>
+              <GroupRow title={group} as="h3" colSpan={COLUMNS.length} />
+              {items.map(fqdn => {
+                const namespace = fqdn.originRef?.namespace;
+                return (
+                  <tr key={`${fqdn.name}/${fqdn.recordType}`}>
+                    <Cell>{fqdn.syncStatus}</Cell>
+                    <Cell>
+                      <FqdnName fqdn={fqdn} />
+                    </Cell>
+                    <Cell>{fqdn.recordType}</Cell>
+                    <Cell mono>{fqdn.targets.join(', ')}</Cell>
+                    <Cell>
+                      {orDash(fqdn.source)}
+                      {namespace && (
+                        <Text as="div" color="secondary">
+                          {namespace}
+                        </Text>
+                      )}
+                    </Cell>
+                  </tr>
+                );
+              })}
+            </tbody>
+          ))}
+        </DataTable>
+      )}
     </Flex>
   );
 }

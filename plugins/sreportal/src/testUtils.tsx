@@ -2,7 +2,7 @@
 // the package entry point.
 /* eslint-disable @backstage/no-undeclared-imports */
 import type { ReactElement } from 'react';
-import { render } from '@testing-library/react';
+import { render, within } from '@testing-library/react';
 import { TestApiProvider } from '@backstage/frontend-test-utils';
 import { MemoryRouter } from 'react-router-dom';
 import type {
@@ -65,4 +65,16 @@ export function renderWithApi(
       <MemoryRouter initialEntries={[initialEntry]}>{ui}</MemoryRouter>
     </TestApiProvider>,
   );
+}
+
+/** The cell texts of each data row of `table`, without header and group rows. */
+export function rowTexts(table: HTMLElement): (string | null)[][] {
+  return within(table)
+    .getAllByRole('row')
+    .map(row =>
+      within(row)
+        .queryAllByRole('cell')
+        .map(cell => cell.textContent),
+    )
+    .filter(cells => cells.length > 0);
 }

@@ -1,3 +1,21 @@
+/** `count` with its noun, with an `s` unless the count is one. */
+export function plural(count: number, noun: string): string {
+  return `${count} ${noun}${count === 1 ? '' : 's'}`;
+}
+
+/** What a table cell without a value shows. */
+export const NO_VALUE = '—';
+
+/** The value, or a dash when there is none. */
+export function orDash(value: string | undefined): string {
+  return value || NO_VALUE;
+}
+
+/** The non-empty `parts` on one line. */
+export function joinDetails(...parts: Array<string | undefined>): string {
+  return parts.filter(Boolean).join(' · ');
+}
+
 /**
  * `timestamp` as a local date and time, shown in `timeZone` (an IANA name)
  * when given. An empty timestamp gives `undefined`, an unparsable one is

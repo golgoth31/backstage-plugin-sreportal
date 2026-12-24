@@ -3,8 +3,6 @@ import { Progress, useApi } from '@backstage/frontend-plugin-api';
 import {
   Alert,
   Badge,
-  Card,
-  CardBody,
   Checkbox,
   Flex,
   SearchField,
@@ -16,9 +14,11 @@ import { sreportalApiRef } from '../api';
 import { useDebounced } from '../hooks/useDebounced';
 import { useLoad } from '../hooks/useLoad';
 import { usePortalContext } from '../hooks/usePortalContext';
-import { formatTime } from '../utils/format';
+import { formatTime, plural } from '../utils/format';
+import { Cell, DataTable } from './DataTable';
 import { ErrorNotice } from './ErrorNotice';
-import { RefreshBar } from './RefreshBar';
+import { PageHeader } from './PageHeader';
+import { FilterBar } from './FilterBar';
 
 /** Delay between the last keystroke in the search and the request. */
 const FILTER_DEBOUNCE_MS = 300;
@@ -63,35 +63,36 @@ function nextChangeLabel(scaler: Scaler): string {
   return next ? `Next change ${next} (${timezone})` : 'No scheduled change';
 }
 
-function ScalerItem(props: { scaler: Scaler }) {
+function ScalerRow(props: { scaler: Scaler }) {
   const { scaler } = props;
   return (
-    <Card>
-      <CardBody>
-        <Flex direction="column" gap="1">
-          <Flex align="center" gap="2">
-            <Text weight="bold">{scaler.name}</Text>
-            <Badge>{scaler.kind}</Badge>
-            {scaler.periodType && <Badge>{scaler.periodType}</Badge>}
-            <Badge>{readyLabel(scaler.ready)}</Badge>
-            {scaler.failing && <Badge>Failing</Badge>}
-            {scaler.dryRun && <Badge>Dry run</Badge>}
-            {scaler.stale && <Badge>Stale</Badge>}
-          </Flex>
-          <Text color="secondary">{nextChangeLabel(scaler)}</Text>
-          {scaler.failedCount > 0 && (
-            <Text color="secondary">{`${scaler.failedCount} failed`}</Text>
-          )}
-          {scaler.scheduleError && (
-            <Alert
-              status="danger"
-              title="Schedule error"
-              description={scaler.scheduleError}
-            />
-          )}
-        </Flex>
-      </CardBody>
-    </Card>
+    <tr>
+      <Cell>
+        <div className="sreportal-name">
+          <Text weight="bold">{scaler.name}</Text>
+          {scaler.failing && <Badge>Failing</Badge>}
+          {scaler.dryRun && <Badge>Dry run</Badge>}
+          {scaler.stale && <Badge>Stale</Badge>}
+        </div>
+        {scaler.failedCount > 0 && (
+          <Text
+            as="div"
+            color="secondary"
+          >{`${scaler.failedCount} failed`}</Text>
+        )}
+        {scaler.scheduleError && (
+          <Alert
+            status="danger"
+            title="Schedule error"
+            description={scaler.scheduleError}
+          />
+        )}
+      </Cell>
+      <Cell>{scaler.kind}</Cell>
+      <Cell>{scaler.periodType}</Cell>
+      <Cell>{readyLabel(scaler.ready)}</Cell>
+      <Cell>{nextChangeLabel(scaler)}</Cell>
+    </tr>
   );
 }
 
@@ -111,10 +112,17 @@ function ScalersContent(props: { portal: string }) {
     [api, portal, applied],
   );
   const { data: list, error, refreshedAt, refresh } = useLoad(fetchScalers);
+  const count = list && plural(list.scalers.length, 'scaler');
 
   return (
     <Flex direction="column" gap="4">
-      <RefreshBar refreshedAt={refreshedAt} onRefresh={refresh}>
+      <PageHeader
+        title="Scaler schedules"
+        count={count}
+        refreshedAt={refreshedAt}
+        onRefresh={refresh}
+      />
+      <FilterBar>
         <SearchField
           label="Search"
           value={filters.search}
@@ -132,7 +140,7 @@ function ScalersContent(props: { portal: string }) {
         >
           Failing only
         </Checkbox>
-      </RefreshBar>
+      </FilterBar>
       {error && <ErrorNotice error={error} />}
       {list === undefined && !error && <Progress />}
       {list?.syncError && (
@@ -146,9 +154,18 @@ function ScalersContent(props: { portal: string }) {
         <Text color="secondary">Last synced {formatTime(list.lastSynced)}</Text>
       )}
       {list?.scalers.length === 0 && <Text>No scalers</Text>}
-      {list?.scalers.map(scaler => (
-        <ScalerItem key={scalerKey(scaler)} scaler={scaler} />
-      ))}
+      {list && list.scalers.length > 0 && (
+        <DataTable
+          label="Scalers"
+          columns={['Name', 'Kind', 'Period', 'Ready', 'Next change']}
+        >
+          <tbody>
+            {list.scalers.map(scaler => (
+              <ScalerRow key={scalerKey(scaler)} scaler={scaler} />
+            ))}
+          </tbody>
+        </DataTable>
+      )}
     </Flex>
   );
 }

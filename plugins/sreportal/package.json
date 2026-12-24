@@ -23,7 +23,10 @@
     "role": "frontend-plugin",
     "pluginId": "sreportal"
   },
-  "sideEffects": false,
+  "sideEffects": [
+    "**/*.css",
+    "**/*.css.esm.js"
+  ],
   "scripts": {
     "start": "backstage-cli package start",
     "build": "backstage-cli package build",

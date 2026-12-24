@@ -1,0 +1,89 @@
+.sreportal-page {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 1280px;
+  margin-inline: auto;
+  padding: 24px 16px;
+}
+
+/*
+ * Square controls. @backstage/ui draws the corners of search fields and link
+ * buttons on these .bui-* elements: check the names again when upgrading it.
+ */
+.sreportal-page button,
+.sreportal-page input,
+.sreportal-page .bui-SearchFieldInputWrapper,
+.sreportal-page .bui-ButtonLink {
+  border-radius: 0;
+}
+
+.sreportal-mono {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+
+.sreportal-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+}
+
+.sreportal-header h2 {
+  margin: 0;
+  font-size: 1.25rem;
+  font-weight: 600;
+  line-height: 1.25;
+}
+
+.sreportal-header-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-left: auto;
+}
+
+.sreportal-filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 8px;
+}
+
+.sreportal-table-scroll {
+  overflow-x: auto;
+}
+
+/* A DataTable, or the wrapper of a Backstage Table on the network page. */
+.sreportal-table {
+  width: 100%;
+  table-layout: fixed;
+  border-collapse: collapse;
+}
+
+/* Below this width the scroll container scrolls instead of squeezing cells. */
+.sreportal-table-scroll > .sreportal-table {
+  min-width: 720px;
+}
+
+.sreportal-table th,
+.sreportal-table td {
+  padding: 4px 8px;
+  line-height: 1.25;
+  text-align: left;
+  vertical-align: top;
+  overflow-wrap: anywhere;
+  border-bottom: 1px solid color-mix(in srgb, currentColor 16%, transparent);
+}
+
+.sreportal-name {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+}
+
+/* A badge moves to the next line whole, it never shrinks or breaks. */
+.sreportal-name .bui-Badge {
+  white-space: nowrap;
+}

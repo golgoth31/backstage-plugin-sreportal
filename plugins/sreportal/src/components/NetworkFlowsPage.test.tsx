@@ -68,10 +68,15 @@ describe('NetworkFlowsPage', () => {
     api.getNetworkFlows.mockResolvedValue(graph());
     render();
     expect(await screen.findByText('a')).toBeInTheDocument();
+    expect(
+      screen.getByRole('heading', { name: 'Network policies' }),
+    ).toBeInTheDocument();
+    expect(screen.getByText('0 nodes · 1 edge')).toBeInTheDocument();
     expect(screen.getByText('b')).toBeInTheDocument();
     const row = screen.getByText('a').closest('[role="row"]') as HTMLElement;
     expect(within(row).getByText('internal')).toBeInTheDocument();
     expect(within(row).getByText('Used')).toBeInTheDocument();
+    expect(document.querySelector('.sreportal-table')).toBeInTheDocument();
     expect(api.getNetworkFlows).toHaveBeenCalledWith('main', {
       search: undefined,
     });

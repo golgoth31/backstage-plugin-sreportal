@@ -16,8 +16,10 @@ import { sreportalApiRef } from '../api';
 import { useDebounced } from '../hooks/useDebounced';
 import { useLoad } from '../hooks/useLoad';
 import { usePortalContext } from '../hooks/usePortalContext';
+import { plural } from '../utils/format';
 import { ErrorNotice } from './ErrorNotice';
-import { RefreshBar } from './RefreshBar';
+import { PageHeader } from './PageHeader';
+import { FilterBar } from './FilterBar';
 
 /** Delay between the last keystroke in the search and the request. */
 const FILTER_DEBOUNCE_MS = 300;
@@ -35,10 +37,6 @@ function usageLabel(edge: NetworkFlowEdge): string {
     return 'Not evaluated';
   }
   return edge.used ? 'Used' : 'Unused';
-}
-
-function plural(count: number, noun: string): string {
-  return `${count} ${noun}${count === 1 ? '' : 's'}`;
 }
 
 /** The columns of the edge table. Ends show the node label when known. */
@@ -90,29 +88,32 @@ function NetworkFlowsContent(props: { portal: string }) {
     [graph],
   );
   const rows = useMemo(() => (graph?.edges ?? []).map(toRow), [graph]);
+  const count = graph
+    ? `${plural(graph.nodes.length, 'node')} · ${plural(rows.length, 'edge')}`
+    : undefined;
 
   return (
     <Flex direction="column" gap="4">
-      <RefreshBar refreshedAt={refreshedAt} onRefresh={refresh}>
+      <PageHeader
+        title="Network policies"
+        count={count}
+        refreshedAt={refreshedAt}
+        onRefresh={refresh}
+      />
+      <FilterBar>
         <SearchField label="Search" value={search} onChange={setSearch} />
-      </RefreshBar>
+      </FilterBar>
       {error && <ErrorNotice error={error} />}
       {graph === undefined && !error && <Progress />}
       {graph && rows.length === 0 && <Text>No network flows</Text>}
       {graph && rows.length > 0 && (
-        <>
-          <Text color="secondary">
-            {`${plural(graph.nodes.length, 'node')} · ${plural(
-              rows.length,
-              'edge',
-            )}`}
-          </Text>
+        <div className="sreportal-table">
           <Table
             columnConfig={columns}
             data={rows}
             pagination={{ type: 'none' }}
           />
-        </>
+        </div>
       )}
     </Flex>
   );

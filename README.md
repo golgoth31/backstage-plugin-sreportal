@@ -6,7 +6,7 @@ The repository is a Yarn workspace for developing, testing, and later publishing
 
 ## Design
 
-The approved design is in [`docs/specs/2026-12-24-backstage-plugin-sreportal-design.md`](docs/specs/2026-12-24-backstage-plugin-sreportal-design.md).
+The approved design is in [`docs/specs/2026-12-24-backstage-plugin-sreportal-design.md`](docs/specs/2026-12-24-backstage-plugin-sreportal-design.md). The page layout is refined in [`docs/specs/2026-12-24-backstage-plugin-sreportal-layout-design.md`](docs/specs/2026-12-24-backstage-plugin-sreportal-layout-design.md).
 
 Packages, all under `plugins/`:
 
