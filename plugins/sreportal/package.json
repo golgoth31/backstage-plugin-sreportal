@@ -1,0 +1,66 @@
+{
+  "name": "@sreportal/plugin-sreportal",
+  "version": "0.1.0",
+  "license": "UNLICENSED",
+  "private": true,
+  "main": "src/index.ts",
+  "types": "src/index.ts",
+  "exports": {
+    ".": "./src/index.ts",
+    "./package.json": "./package.json"
+  },
+  "typesVersions": {
+    "*": {
+      "package.json": [
+        "package.json"
+      ]
+    }
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "backstage": {
+    "role": "frontend-plugin",
+    "pluginId": "sreportal"
+  },
+  "sideEffects": false,
+  "scripts": {
+    "start": "backstage-cli package start",
+    "build": "backstage-cli package build",
+    "lint": "backstage-cli package lint",
+    "test": "backstage-cli package test",
+    "clean": "backstage-cli package clean",
+    "prepack": "backstage-cli package prepack",
+    "postpack": "backstage-cli package postpack"
+  },
+  "dependencies": {
+    "@backstage/core-components": "^0.18.17",
+    "@backstage/frontend-adapter-react-router-v6": "^0.2.1",
+    "@backstage/frontend-plugin-api": "^1.1.0",
+    "@backstage/theme": "^0.7.5",
+    "@backstage/ui": "^0.20.1",
+    "@remixicon/react": "~4.8.0",
+    "@sreportal/plugin-sreportal-common": "workspace:^",
+    "react-router-dom": "^6.30.2"
+  },
+  "peerDependencies": {
+    "react": "^16.13.1 || ^17.0.0 || ^18.0.0",
+    "react-router-dom": "^6.30.2"
+  },
+  "devDependencies": {
+    "@backstage/cli": "^0.37.0",
+    "@backstage/frontend-defaults": "^0.5.9",
+    "@backstage/frontend-dev-utils": "^1.0.1",
+    "@backstage/frontend-test-utils": "^1.0.1",
+    "@testing-library/dom": "^10.0.0",
+    "@testing-library/jest-dom": "^6.0.0",
+    "@testing-library/react": "^16.0.0",
+    "@testing-library/user-event": "^14.0.0",
+    "msw": "^2.0.0",
+    "react": "^16.13.1 || ^17.0.0 || ^18.0.0"
+  },
+  "files": [
+    "dist"
+  ],
+  "description": "Backstage frontend plugin for SRE Portal"
+}
