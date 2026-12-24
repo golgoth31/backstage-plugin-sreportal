@@ -1,4 +1,4 @@
-import { screen } from '@testing-library/react';
+import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { Outlet, Route, Routes } from 'react-router-dom';
 import type {
@@ -97,6 +97,9 @@ describe('StatusPage', () => {
     api.listComponents.mockResolvedValue([makeComponent()]);
     render();
     expect(await screen.findByText('API Gateway')).toBeInTheDocument();
+    const components = await screen.findByRole('table', { name: 'Components' });
+    expect(within(components).getByText('API Gateway')).toBeInTheDocument();
+    expect(within(components).getByText('degraded')).toBeInTheDocument();
     expect(
       screen.getByRole('heading', { name: 'System status' }),
     ).toBeInTheDocument();
@@ -129,8 +132,10 @@ describe('StatusPage', () => {
     api.listIncidents.mockResolvedValue([makeIncident()]);
     render();
     expect(await screen.findByText('Elevated latency')).toBeInTheDocument();
-    expect(screen.getByText('major')).toBeInTheDocument();
-    expect(screen.getByText('investigating')).toBeInTheDocument();
+    const incidents = await screen.findByRole('table', { name: 'Incidents' });
+    expect(within(incidents).getByText('Elevated latency')).toBeInTheDocument();
+    expect(within(incidents).getByText('major')).toBeInTheDocument();
+    expect(within(incidents).getByText('investigating')).toBeInTheDocument();
     expect(screen.getByText('Looking into slow responses')).toBeInTheDocument();
   });
 
@@ -138,7 +143,13 @@ describe('StatusPage', () => {
     api.listMaintenances.mockResolvedValue([makeMaintenance()]);
     render();
     expect(await screen.findByText('Database upgrade')).toBeInTheDocument();
-    expect(screen.getByText('upcoming')).toBeInTheDocument();
+    const maintenances = await screen.findByRole('table', {
+      name: 'Maintenances',
+    });
+    expect(
+      within(maintenances).getByText('Database upgrade'),
+    ).toBeInTheDocument();
+    expect(within(maintenances).getByText('upcoming')).toBeInTheDocument();
     expect(screen.getByText('Upgrading PostgreSQL')).toBeInTheDocument();
     expect(screen.getByText(/Components: api-gateway/)).toBeInTheDocument();
   });

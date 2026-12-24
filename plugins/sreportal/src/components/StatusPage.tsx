@@ -1,6 +1,6 @@
 import { useCallback } from 'react';
 import { Progress, useApi } from '@backstage/frontend-plugin-api';
-import { Badge, Card, CardBody, Flex, Text } from '@backstage/ui';
+import { Flex, Text } from '@backstage/ui';
 import type {
   Component,
   Incident,
@@ -69,31 +69,23 @@ function Section(props: {
   );
 }
 
-function ComponentCard(props: { component: Component }) {
+function ComponentRow(props: { component: Component }) {
   const { component } = props;
   return (
-    <Card>
-      <CardBody>
-        <Flex direction="column" gap="1">
-          <Flex align="center" gap="2">
-            <Text weight="bold">{component.displayName || component.name}</Text>
-            <Badge>{statusLabel(component.computedStatus)}</Badge>
-          </Flex>
-          {component.description && (
-            <Text color="secondary">{component.description}</Text>
-          )}
-        </Flex>
-      </CardBody>
-    </Card>
+    <tr>
+      <td className="sreportal-wrap">
+        {component.displayName || component.name}
+      </td>
+      <td>{statusLabel(component.computedStatus)}</td>
+      <td className="sreportal-wrap">{component.description}</td>
+    </tr>
   );
 }
 
-function IncidentCard(props: { incident: Incident }) {
-  const { incident } = props;
-  const latest = incident.updates[incident.updates.length - 1];
+function incidentDetails(incident: Incident): string {
   const started = formatTime(incident.startedAt);
   const resolved = formatTime(incident.resolvedAt);
-  const details = [
+  return [
     incident.components.length > 0
       ? `Components: ${incident.components.join(', ')}`
       : undefined,
@@ -102,28 +94,33 @@ function IncidentCard(props: { incident: Incident }) {
   ]
     .filter(Boolean)
     .join(' · ');
+}
+
+function IncidentRow(props: { incident: Incident }) {
+  const { incident } = props;
+  const latest = incident.updates[incident.updates.length - 1];
+  const details = incidentDetails(incident);
   return (
-    <Card>
-      <CardBody>
-        <Flex direction="column" gap="1">
-          <Flex align="center" gap="2">
-            <Text weight="bold">{incident.title}</Text>
-            <Badge>{incident.severity}</Badge>
-            <Badge>{incident.currentPhase}</Badge>
-          </Flex>
-          {details && <Text color="secondary">{details}</Text>}
-          {latest?.message && <Text>{latest.message}</Text>}
-        </Flex>
-      </CardBody>
-    </Card>
+    <tr>
+      <td className="sreportal-wrap">{incident.title}</td>
+      <td>{incident.severity}</td>
+      <td>{incident.currentPhase}</td>
+      <td className="sreportal-wrap">
+        {details && (
+          <Text as="div" color="secondary">
+            {details}
+          </Text>
+        )}
+        {latest?.message && <Text as="div">{latest.message}</Text>}
+      </td>
+    </tr>
   );
 }
 
-function MaintenanceCard(props: { maintenance: Maintenance }) {
-  const { maintenance } = props;
+function maintenanceDetails(maintenance: Maintenance): string {
   const start = formatTime(maintenance.scheduledStart);
   const end = formatTime(maintenance.scheduledEnd);
-  const details = [
+  return [
     maintenance.components.length > 0
       ? `Components: ${maintenance.components.join(', ')}`
       : undefined,
@@ -132,19 +129,26 @@ function MaintenanceCard(props: { maintenance: Maintenance }) {
   ]
     .filter(Boolean)
     .join(' · ');
+}
+
+function MaintenanceRow(props: { maintenance: Maintenance }) {
+  const { maintenance } = props;
+  const details = maintenanceDetails(maintenance);
   return (
-    <Card>
-      <CardBody>
-        <Flex direction="column" gap="1">
-          <Flex align="center" gap="2">
-            <Text weight="bold">{maintenance.title}</Text>
-            <Badge>{statusLabel(maintenance.phase)}</Badge>
-          </Flex>
-          {details && <Text color="secondary">{details}</Text>}
-          {maintenance.description && <Text>{maintenance.description}</Text>}
-        </Flex>
-      </CardBody>
-    </Card>
+    <tr>
+      <td className="sreportal-wrap">{maintenance.title}</td>
+      <td>{statusLabel(maintenance.phase)}</td>
+      <td className="sreportal-wrap">
+        {details && (
+          <Text as="div" color="secondary">
+            {details}
+          </Text>
+        )}
+        {maintenance.description && (
+          <Text as="div">{maintenance.description}</Text>
+        )}
+      </td>
+    </tr>
   );
 }
 
@@ -211,16 +215,32 @@ function StatusContent(props: { portal: string }) {
               empty="No components"
               isEmpty={components.data.length === 0}
             >
-              {groupComponents(components.data).map(([group, items]) => (
-                <Flex key={group} direction="column" gap="2">
-                  <Text as="h3" variant="body-large" weight="bold">
-                    {group}
-                  </Text>
-                  {items.map(component => (
-                    <ComponentCard key={component.name} component={component} />
-                  ))}
-                </Flex>
-              ))}
+              <table className="sreportal-table" aria-label="Components">
+                <thead>
+                  <tr>
+                    <th>Name</th>
+                    <th>Status</th>
+                    <th>Description</th>
+                  </tr>
+                </thead>
+                {groupComponents(components.data).map(([group, items]) => (
+                  <tbody key={group}>
+                    <tr>
+                      <td colSpan={3}>
+                        <Text as="h3" variant="title-small">
+                          {group}
+                        </Text>
+                      </td>
+                    </tr>
+                    {items.map(component => (
+                      <ComponentRow
+                        key={component.name}
+                        component={component}
+                      />
+                    ))}
+                  </tbody>
+                ))}
+              </table>
             </Section>
           )}
           {incidents.error && <ErrorNotice error={incidents.error} />}
@@ -230,9 +250,21 @@ function StatusContent(props: { portal: string }) {
               empty="No incidents"
               isEmpty={incidents.data.length === 0}
             >
-              {incidents.data.map(incident => (
-                <IncidentCard key={incident.name} incident={incident} />
-              ))}
+              <table className="sreportal-table" aria-label="Incidents">
+                <thead>
+                  <tr>
+                    <th>Title</th>
+                    <th>Severity</th>
+                    <th>Phase</th>
+                    <th>Details</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {incidents.data.map(incident => (
+                    <IncidentRow key={incident.name} incident={incident} />
+                  ))}
+                </tbody>
+              </table>
             </Section>
           )}
           {maintenances.error && <ErrorNotice error={maintenances.error} />}
@@ -242,12 +274,23 @@ function StatusContent(props: { portal: string }) {
               empty="No maintenances"
               isEmpty={maintenances.data.length === 0}
             >
-              {maintenances.data.map(maintenance => (
-                <MaintenanceCard
-                  key={maintenance.name}
-                  maintenance={maintenance}
-                />
-              ))}
+              <table className="sreportal-table" aria-label="Maintenances">
+                <thead>
+                  <tr>
+                    <th>Title</th>
+                    <th>Phase</th>
+                    <th>Details</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {maintenances.data.map(maintenance => (
+                    <MaintenanceRow
+                      key={maintenance.name}
+                      maintenance={maintenance}
+                    />
+                  ))}
+                </tbody>
+              </table>
             </Section>
           )}
         </>
