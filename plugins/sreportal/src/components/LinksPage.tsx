@@ -12,6 +12,7 @@ import {
 } from '@backstage/ui';
 import type { Fqdn } from '@sreportal/plugin-sreportal-common';
 import { sreportalApiRef } from '../api';
+import { useDebounced } from '../hooks/useDebounced';
 import { usePoll } from '../hooks/usePoll';
 import { usePortalContext } from '../hooks/usePortalContext';
 import { ErrorNotice } from './ErrorNotice';
@@ -90,15 +91,6 @@ function FqdnCard(props: { fqdn: Fqdn }) {
   ) : (
     <Card>{body}</Card>
   );
-}
-
-function useDebounced<T>(value: T, delayMs: number): T {
-  const [debounced, setDebounced] = useState(value);
-  useEffect(() => {
-    const id = setTimeout(() => setDebounced(value), delayMs);
-    return () => clearTimeout(id);
-  }, [value, delayMs]);
-  return debounced;
 }
 
 function LinksContent(props: { portal: string }) {

@@ -3,11 +3,13 @@ import { ReactRouterV6PageRouter } from '@backstage/frontend-adapter-react-route
 import { Alert } from '@backstage/ui';
 import { Navigate, Route, Routes } from 'react-router-dom';
 import { DEFAULT_SECTION, PORTAL_SECTIONS } from '../routes';
+import { AlertsPage } from './AlertsPage';
 import { FeatureGate } from './FeatureGate';
 import { LinksPage } from './LinksPage';
 import { PlaceholderPage } from './PlaceholderPage';
 import { PortalLayout } from './PortalLayout';
 import { SreportalIndexPage } from './SreportalIndexPage';
+import { StatusPage } from './StatusPage';
 
 /**
  * Section pages by `PORTAL_SECTIONS` path. A section without an entry shows a
@@ -15,6 +17,8 @@ import { SreportalIndexPage } from './SreportalIndexPage';
  */
 const SECTION_PAGES: Partial<Record<string, ReactElement>> = {
   links: <LinksPage />,
+  alerts: <AlertsPage />,
+  status: <StatusPage />,
 };
 
 /** Routes of the plugin page, relative to `/sreportal`. */
