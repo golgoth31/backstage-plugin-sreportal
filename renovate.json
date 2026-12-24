@@ -2,5 +2,92 @@
   "$schema": "https://docs.renovatebot.com/renovate-schema.json",
   "extends": [
     "config:recommended"
+  ],
+  "customManagers": [
+    {
+      "customType": "regex",
+      "managerFilePatterns": ["/(^|/)backstage\\.json$/"],
+      "matchStrings": ["\"version\":\\s*\"(?<currentValue>[^\"]+)\""],
+      "depNameTemplate": "@backstage/create-app",
+      "datasourceTemplate": "npm",
+      "versioningTemplate": "npm"
+    }
+  ],
+  "packageRules": [
+    {
+      "description": "Group remaining minor and patch updates",
+      "matchPackageNames": ["*"],
+      "matchUpdateTypes": ["minor", "patch"],
+      "groupName": "non-major dependencies",
+      "groupSlug": "non-major"
+    },
+    {
+      "description": "Keep Backstage packages and backstage.json together, including majors",
+      "matchPackageNames": ["@backstage/*", "@backstage/create-app"],
+      "groupName": "backstage",
+      "groupSlug": "backstage"
+    },
+    {
+      "description": "Keep Connect and protobuf packages aligned",
+      "matchPackageNames": ["@bufbuild/*", "@connectrpc/*"],
+      "groupName": "connectrpc",
+      "groupSlug": "connectrpc"
+    },
+    {
+      "description": "Group GitHub Actions updates",
+      "matchManagers": ["github-actions"],
+      "matchDepTypes": ["action"],
+      "groupName": "github-actions",
+      "groupSlug": "github-actions"
+    },
+    {
+      "description": "Group Node.js non-major runtime updates across engines, CI, and Docker",
+      "matchDepNames": ["node"],
+      "matchUpdateTypes": ["minor", "patch", "pin", "digest"],
+      "groupName": "node",
+      "groupSlug": "node"
+    },
+    {
+      "description": "Group Node.js major runtime updates across engines, CI, and Docker",
+      "matchDepNames": ["node"],
+      "matchUpdateTypes": ["major"],
+      "groupName": "node major",
+      "groupSlug": "node-major"
+    },
+    {
+      "description": "Keep Jest packages together",
+      "matchPackageNames": ["jest", "@jest/*", "@types/jest"],
+      "groupName": "jest",
+      "groupSlug": "jest"
+    },
+    {
+      "description": "Keep Testing Library packages together",
+      "matchPackageNames": ["@testing-library/*"],
+      "groupName": "testing-library",
+      "groupSlug": "testing-library"
+    },
+    {
+      "description": "Keep React packages together",
+      "matchPackageNames": [
+        "react",
+        "react-dom",
+        "@types/react",
+        "@types/react-dom"
+      ],
+      "groupName": "react",
+      "groupSlug": "react"
+    },
+    {
+      "description": "Keep React Router packages together",
+      "matchPackageNames": ["react-router", "react-router-dom"],
+      "groupName": "react-router",
+      "groupSlug": "react-router"
+    },
+    {
+      "description": "Keep Yarn packages together",
+      "matchPackageNames": ["yarn", "@yarnpkg/*"],
+      "groupName": "yarn",
+      "groupSlug": "yarn"
+    }
   ]
 }
