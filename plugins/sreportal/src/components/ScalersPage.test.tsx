@@ -81,10 +81,14 @@ describe('ScalersPage', () => {
       screen.getByRole('heading', { name: 'Scaler schedules' }),
     ).toBeInTheDocument();
     expect(screen.getByText('1 scaler')).toBeInTheDocument();
-    const scaler = screen.getByRole('article');
-    expect(within(scaler).getByText('K8s')).toBeInTheDocument();
-    expect(within(scaler).getByText('down')).toBeInTheDocument();
-    expect(within(scaler).getByText('Ready')).toBeInTheDocument();
+    const table = screen.getByRole('table', { name: 'Scalers' });
+    expect(within(table).getByText('night-scale')).toBeInTheDocument();
+    expect(within(table).getByText('K8s')).toBeInTheDocument();
+    expect(within(table).getByText('down')).toBeInTheDocument();
+    expect(
+      within(table).getByRole('cell', { name: 'Ready' }),
+    ).toBeInTheDocument();
+    expect(within(table).getByText('No scheduled change')).toBeInTheDocument();
     expect(api.listScalers).toHaveBeenCalledWith('main', {
       search: undefined,
       kind: undefined,
@@ -101,10 +105,10 @@ describe('ScalersPage', () => {
       }),
     );
     render();
-    const scaler = await screen.findByRole('article');
-    expect(within(scaler).getByText('Failing')).toBeInTheDocument();
-    expect(within(scaler).getByText('Not ready')).toBeInTheDocument();
-    expect(within(scaler).getByText('2 failed')).toBeInTheDocument();
+    const table = await screen.findByRole('table', { name: 'Scalers' });
+    expect(within(table).getByText('Failing')).toBeInTheDocument();
+    expect(within(table).getByText('Not ready')).toBeInTheDocument();
+    expect(within(table).getByText('2 failed')).toBeInTheDocument();
   });
 
   test('shows the next change with its timezone', async () => {
@@ -119,10 +123,10 @@ describe('ScalersPage', () => {
       }),
     );
     render();
-    const scaler = await screen.findByRole('article');
-    expect(within(scaler).getByText(/Next change/)).toHaveTextContent(
-      /Next change .*Europe\/Paris/,
-    );
+    const table = await screen.findByRole('table', { name: 'Scalers' });
+    expect(
+      within(table).getByText(/Next change .*Europe\/Paris/),
+    ).toBeInTheDocument();
   });
 
   test('says when no change is scheduled', async () => {
@@ -152,7 +156,7 @@ describe('ScalersPage', () => {
     expect(screen.getByText('cluster unreachable')).toBeInTheDocument();
   });
 
-  test('renders one card per kind and name', async () => {
+  test('renders one row per kind and name', async () => {
     const errors = jest.spyOn(console, 'error').mockImplementation(() => {});
     api.listScalers.mockResolvedValue(
       makeList({
@@ -164,8 +168,10 @@ describe('ScalersPage', () => {
       }),
     );
     render();
-    await screen.findAllByText('night-scale');
-    expect(screen.getAllByRole('article')).toHaveLength(3);
+    const table = await screen.findByRole('table', { name: 'Scalers' });
+    expect(within(table).getAllByRole('row')).toHaveLength(4);
+    expect(within(table).getAllByText('night-scale')).toHaveLength(2);
+    expect(within(table).getByText('other')).toBeInTheDocument();
     expect(
       errors.mock.calls.filter(call => String(call[0]).includes('same key')),
     ).toEqual([]);

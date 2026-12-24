@@ -3,8 +3,6 @@ import { Progress, useApi } from '@backstage/frontend-plugin-api';
 import {
   Alert,
   Badge,
-  Card,
-  CardBody,
   Checkbox,
   Flex,
   SearchField,
@@ -64,35 +62,36 @@ function nextChangeLabel(scaler: Scaler): string {
   return next ? `Next change ${next} (${timezone})` : 'No scheduled change';
 }
 
-function ScalerItem(props: { scaler: Scaler }) {
+function ScalerRow(props: { scaler: Scaler }) {
   const { scaler } = props;
   return (
-    <Card>
-      <CardBody>
-        <Flex direction="column" gap="1">
-          <Flex align="center" gap="2">
-            <Text weight="bold">{scaler.name}</Text>
-            <Badge>{scaler.kind}</Badge>
-            {scaler.periodType && <Badge>{scaler.periodType}</Badge>}
-            <Badge>{readyLabel(scaler.ready)}</Badge>
-            {scaler.failing && <Badge>Failing</Badge>}
-            {scaler.dryRun && <Badge>Dry run</Badge>}
-            {scaler.stale && <Badge>Stale</Badge>}
-          </Flex>
-          <Text color="secondary">{nextChangeLabel(scaler)}</Text>
-          {scaler.failedCount > 0 && (
-            <Text color="secondary">{`${scaler.failedCount} failed`}</Text>
-          )}
-          {scaler.scheduleError && (
-            <Alert
-              status="danger"
-              title="Schedule error"
-              description={scaler.scheduleError}
-            />
-          )}
+    <tr>
+      <td className="sreportal-wrap">
+        <Flex align="center" gap="2">
+          <Text weight="bold">{scaler.name}</Text>
+          {scaler.failing && <Badge>Failing</Badge>}
+          {scaler.dryRun && <Badge>Dry run</Badge>}
+          {scaler.stale && <Badge>Stale</Badge>}
         </Flex>
-      </CardBody>
-    </Card>
+        {scaler.failedCount > 0 && (
+          <Text
+            as="div"
+            color="secondary"
+          >{`${scaler.failedCount} failed`}</Text>
+        )}
+        {scaler.scheduleError && (
+          <Alert
+            status="danger"
+            title="Schedule error"
+            description={scaler.scheduleError}
+          />
+        )}
+      </td>
+      <td>{scaler.kind}</td>
+      <td>{scaler.periodType}</td>
+      <td>{readyLabel(scaler.ready)}</td>
+      <td className="sreportal-wrap">{nextChangeLabel(scaler)}</td>
+    </tr>
   );
 }
 
@@ -159,9 +158,24 @@ function ScalersContent(props: { portal: string }) {
         <Text color="secondary">Last synced {formatTime(list.lastSynced)}</Text>
       )}
       {list?.scalers.length === 0 && <Text>No scalers</Text>}
-      {list?.scalers.map(scaler => (
-        <ScalerItem key={scalerKey(scaler)} scaler={scaler} />
-      ))}
+      {list && list.scalers.length > 0 && (
+        <table className="sreportal-table" aria-label="Scalers">
+          <thead>
+            <tr>
+              <th>Name</th>
+              <th>Kind</th>
+              <th>Period</th>
+              <th>Ready</th>
+              <th>Next change</th>
+            </tr>
+          </thead>
+          <tbody>
+            {list.scalers.map(scaler => (
+              <ScalerRow key={scalerKey(scaler)} scaler={scaler} />
+            ))}
+          </tbody>
+        </table>
+      )}
     </Flex>
   );
 }

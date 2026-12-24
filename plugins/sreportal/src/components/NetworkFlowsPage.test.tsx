@@ -76,6 +76,7 @@ describe('NetworkFlowsPage', () => {
     const row = screen.getByText('a').closest('[role="row"]') as HTMLElement;
     expect(within(row).getByText('internal')).toBeInTheDocument();
     expect(within(row).getByText('Used')).toBeInTheDocument();
+    expect(document.querySelector('.sreportal-table')).toBeInTheDocument();
     expect(api.getNetworkFlows).toHaveBeenCalledWith('main', {
       search: undefined,
     });

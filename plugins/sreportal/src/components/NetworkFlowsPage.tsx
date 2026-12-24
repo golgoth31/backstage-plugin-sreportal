@@ -110,11 +110,13 @@ function NetworkFlowsContent(props: { portal: string }) {
       {graph === undefined && !error && <Progress />}
       {graph && rows.length === 0 && <Text>No network flows</Text>}
       {graph && rows.length > 0 && (
-        <Table
-          columnConfig={columns}
-          data={rows}
-          pagination={{ type: 'none' }}
-        />
+        <div className="sreportal-table">
+          <Table
+            columnConfig={columns}
+            data={rows}
+            pagination={{ type: 'none' }}
+          />
+        </div>
       )}
     </Flex>
   );
