@@ -1,7 +1,6 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import { Progress, useApi } from '@backstage/frontend-plugin-api';
 import {
-  Button,
   CellText,
   Flex,
   SearchField,
@@ -11,14 +10,14 @@ import {
 } from '@backstage/ui';
 import type {
   NetworkFlowEdge,
-  NetworkFlowGraph,
   NetworkFlowNode,
 } from '@sreportal/plugin-sreportal-common';
 import { sreportalApiRef } from '../api';
 import { useDebounced } from '../hooks/useDebounced';
-import { usePoll } from '../hooks/usePoll';
+import { useLoad } from '../hooks/useLoad';
 import { usePortalContext } from '../hooks/usePortalContext';
 import { ErrorNotice } from './ErrorNotice';
+import { RefreshBar } from './RefreshBar';
 
 /** Delay between the last keystroke in the search and the request. */
 const FILTER_DEBOUNCE_MS = 300;
@@ -75,41 +74,16 @@ function NetworkFlowsContent(props: { portal: string }) {
   const { portal } = props;
   const api = useApi(sreportalApiRef);
   const [search, setSearch] = useState('');
-  const [graph, setGraph] = useState<NetworkFlowGraph | undefined>();
-  const [error, setError] = useState<Error | undefined>();
-  const [refreshedAt, setRefreshedAt] = useState<Date | undefined>();
-  const mounted = useRef(true);
-  const latestRequest = useRef(0);
-
   const appliedSearch = useDebounced(search, FILTER_DEBOUNCE_MS);
 
-  const load = useCallback(async () => {
-    const request = ++latestRequest.current;
-    try {
-      const result = await api.getNetworkFlows(portal, {
+  const fetchGraph = useCallback(
+    () =>
+      api.getNetworkFlows(portal, {
         search: appliedSearch || undefined,
-      });
-      if (mounted.current && request === latestRequest.current) {
-        setGraph(result);
-        setError(undefined);
-        setRefreshedAt(new Date());
-      }
-    } catch (e) {
-      if (mounted.current && request === latestRequest.current) {
-        setError(e instanceof Error ? e : new Error(String(e)));
-      }
-    }
-  }, [api, portal, appliedSearch]);
-
-  useEffect(() => {
-    mounted.current = true;
-    load();
-    return () => {
-      mounted.current = false;
-    };
-  }, [load]);
-
-  usePoll(load);
+      }),
+    [api, portal, appliedSearch],
+  );
+  const { data: graph, error, refreshedAt, refresh } = useLoad(fetchGraph);
 
   const columns = useMemo(
     () => edgeColumns(new Map((graph?.nodes ?? []).map(n => [n.id, n]))),
@@ -119,17 +93,9 @@ function NetworkFlowsContent(props: { portal: string }) {
 
   return (
     <Flex direction="column" gap="4">
-      <Flex align="end" gap="3">
+      <RefreshBar refreshedAt={refreshedAt} onRefresh={refresh}>
         <SearchField label="Search" value={search} onChange={setSearch} />
-        <Button variant="secondary" onPress={() => load()}>
-          Refresh
-        </Button>
-        {refreshedAt && (
-          <Text color="secondary">
-            Last refreshed {refreshedAt.toLocaleTimeString()}
-          </Text>
-        )}
-      </Flex>
+      </RefreshBar>
       {error && <ErrorNotice error={error} />}
       {graph === undefined && !error && <Progress />}
       {graph && rows.length === 0 && <Text>No network flows</Text>}

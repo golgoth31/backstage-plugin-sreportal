@@ -1,9 +1,8 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useState } from 'react';
 import { Progress, useApi } from '@backstage/frontend-plugin-api';
 import {
   Alert,
   Badge,
-  Button,
   Card,
   CardBody,
   Checkbox,
@@ -12,12 +11,14 @@ import {
   Select,
   Text,
 } from '@backstage/ui';
-import type { Scaler, ScalerList } from '@sreportal/plugin-sreportal-common';
+import type { Scaler } from '@sreportal/plugin-sreportal-common';
 import { sreportalApiRef } from '../api';
 import { useDebounced } from '../hooks/useDebounced';
-import { usePoll } from '../hooks/usePoll';
+import { useLoad } from '../hooks/useLoad';
 import { usePortalContext } from '../hooks/usePortalContext';
+import { formatTime } from '../utils/format';
 import { ErrorNotice } from './ErrorNotice';
+import { RefreshBar } from './RefreshBar';
 
 /** Delay between the last keystroke in the search and the request. */
 const FILTER_DEBOUNCE_MS = 300;
@@ -39,25 +40,6 @@ const NO_FILTERS: Filters = {
   kind: ALL_KINDS,
   failingOnly: false,
 };
-
-function formatTime(
-  timestamp: string | undefined,
-  timeZone?: string,
-): string | undefined {
-  if (!timestamp) {
-    return undefined;
-  }
-  const date = new Date(timestamp);
-  if (Number.isNaN(date.getTime())) {
-    return timestamp;
-  }
-  try {
-    return date.toLocaleString(undefined, { timeZone });
-  } catch {
-    // An unknown timezone name: show the time in the local timezone.
-    return date.toLocaleString();
-  }
-}
 
 function readyLabel(ready: Scaler['ready']): string {
   switch (ready) {
@@ -117,47 +99,22 @@ function ScalersContent(props: { portal: string }) {
   const { portal } = props;
   const api = useApi(sreportalApiRef);
   const [filters, setFilters] = useState<Filters>(NO_FILTERS);
-  const [list, setList] = useState<ScalerList | undefined>();
-  const [error, setError] = useState<Error | undefined>();
-  const [refreshedAt, setRefreshedAt] = useState<Date | undefined>();
-  const mounted = useRef(true);
-  const latestRequest = useRef(0);
-
   const applied = useDebounced(filters, FILTER_DEBOUNCE_MS);
 
-  const load = useCallback(async () => {
-    const request = ++latestRequest.current;
-    try {
-      const result = await api.listScalers(portal, {
+  const fetchScalers = useCallback(
+    () =>
+      api.listScalers(portal, {
         search: applied.search || undefined,
         kind: applied.kind === ALL_KINDS ? undefined : applied.kind,
         failingOnly: applied.failingOnly || undefined,
-      });
-      if (mounted.current && request === latestRequest.current) {
-        setList(result);
-        setError(undefined);
-        setRefreshedAt(new Date());
-      }
-    } catch (e) {
-      if (mounted.current && request === latestRequest.current) {
-        setError(e instanceof Error ? e : new Error(String(e)));
-      }
-    }
-  }, [api, portal, applied]);
-
-  useEffect(() => {
-    mounted.current = true;
-    load();
-    return () => {
-      mounted.current = false;
-    };
-  }, [load]);
-
-  usePoll(load);
+      }),
+    [api, portal, applied],
+  );
+  const { data: list, error, refreshedAt, refresh } = useLoad(fetchScalers);
 
   return (
     <Flex direction="column" gap="4">
-      <Flex align="end" gap="3">
+      <RefreshBar refreshedAt={refreshedAt} onRefresh={refresh}>
         <SearchField
           label="Search"
           value={filters.search}
@@ -175,15 +132,7 @@ function ScalersContent(props: { portal: string }) {
         >
           Failing only
         </Checkbox>
-        <Button variant="secondary" onPress={() => load()}>
-          Refresh
-        </Button>
-        {refreshedAt && (
-          <Text color="secondary">
-            Last refreshed {refreshedAt.toLocaleTimeString()}
-          </Text>
-        )}
-      </Flex>
+      </RefreshBar>
       {error && <ErrorNotice error={error} />}
       {list === undefined && !error && <Progress />}
       {list?.syncError && (

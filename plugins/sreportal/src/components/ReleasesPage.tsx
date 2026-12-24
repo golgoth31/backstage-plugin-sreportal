@@ -1,23 +1,16 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useState } from 'react';
 import { Progress, useApi } from '@backstage/frontend-plugin-api';
-import {
-  Badge,
-  Button,
-  Card,
-  CardBody,
-  Flex,
-  Link,
-  Select,
-  Text,
-} from '@backstage/ui';
+import { Badge, Card, CardBody, Flex, Link, Select, Text } from '@backstage/ui';
 import type {
   ReleaseEntry,
   ReleaseList,
 } from '@sreportal/plugin-sreportal-common';
 import { sreportalApiRef } from '../api';
-import { usePoll } from '../hooks/usePoll';
+import { useLoad } from '../hooks/useLoad';
 import { usePortalContext } from '../hooks/usePortalContext';
+import { formatTime, safeLink } from '../utils/format';
 import { ErrorNotice } from './ErrorNotice';
+import { RefreshBar } from './RefreshBar';
 
 type ReleasesData = {
   /** Days that have releases, latest first. */
@@ -34,27 +27,6 @@ function pickDay(days: string[], selected: string | undefined): string {
     return selected;
   }
   return days[0] ?? '';
-}
-
-function formatTime(timestamp: string | undefined): string | undefined {
-  if (!timestamp) {
-    return undefined;
-  }
-  const date = new Date(timestamp);
-  return Number.isNaN(date.getTime()) ? timestamp : date.toLocaleString();
-}
-
-/** Release links come from release records: only link http(s) ones. */
-function safeLink(link: string): string | undefined {
-  if (!link) {
-    return undefined;
-  }
-  try {
-    const { protocol } = new URL(link);
-    return protocol === 'http:' || protocol === 'https:' ? link : undefined;
-  } catch {
-    return undefined;
-  }
 }
 
 function ReleaseItem(props: { entry: ReleaseEntry }) {
@@ -101,52 +73,27 @@ function ReleasesContent(props: { portal: string }) {
   const { portal } = props;
   const api = useApi(sreportalApiRef);
   const [selectedDay, setSelectedDay] = useState<string | undefined>();
-  const [data, setData] = useState<ReleasesData | undefined>();
-  const [error, setError] = useState<Error | undefined>();
-  const [refreshedAt, setRefreshedAt] = useState<Date | undefined>();
-  const mounted = useRef(true);
-  const latestRequest = useRef(0);
 
-  const load = useCallback(async () => {
-    const request = ++latestRequest.current;
-    try {
-      const dayList = await api.listReleaseDays(portal);
-      const days = [...dayList.days].sort().reverse();
-      const day = pickDay(days, selectedDay);
-      let list: ReleaseList | undefined;
-      if (day) {
-        list = await api.listReleases(portal, { day });
-      }
-      if (mounted.current && request === latestRequest.current) {
-        setData({
-          days,
-          ttlDays: dayList.ttlDays,
-          day,
-          entries: list?.entries ?? [],
-        });
-        setError(undefined);
-        setRefreshedAt(new Date());
-      }
-    } catch (e) {
-      if (mounted.current && request === latestRequest.current) {
-        setError(e instanceof Error ? e : new Error(String(e)));
-      }
+  const fetchReleases = useCallback(async (): Promise<ReleasesData> => {
+    const dayList = await api.listReleaseDays(portal);
+    const days = [...dayList.days].sort().reverse();
+    const day = pickDay(days, selectedDay);
+    let list: ReleaseList | undefined;
+    if (day) {
+      list = await api.listReleases(portal, { day });
     }
-  }, [api, portal, selectedDay]);
-
-  useEffect(() => {
-    mounted.current = true;
-    load();
-    return () => {
-      mounted.current = false;
+    return {
+      days,
+      ttlDays: dayList.ttlDays,
+      day,
+      entries: list?.entries ?? [],
     };
-  }, [load]);
-
-  usePoll(load);
+  }, [api, portal, selectedDay]);
+  const { data, error, refreshedAt, refresh } = useLoad(fetchReleases);
 
   return (
     <Flex direction="column" gap="4">
-      <Flex align="end" gap="3">
+      <RefreshBar refreshedAt={refreshedAt} onRefresh={refresh}>
         {data && data.days.length > 0 && (
           <Select
             label="Day"
@@ -155,15 +102,7 @@ function ReleasesContent(props: { portal: string }) {
             onChange={key => setSelectedDay(String(key))}
           />
         )}
-        <Button variant="secondary" onPress={() => load()}>
-          Refresh
-        </Button>
-        {refreshedAt && (
-          <Text color="secondary">
-            Last refreshed {refreshedAt.toLocaleTimeString()}
-          </Text>
-        )}
-      </Flex>
+      </RefreshBar>
       {error && <ErrorNotice error={error} />}
       {data === undefined && !error && <Progress />}
       {data && data.days.length === 0 && <Text>No releases</Text>}

@@ -1,8 +1,7 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useState } from 'react';
 import { Progress, useApi } from '@backstage/frontend-plugin-api';
 import {
   Badge,
-  Button,
   Card,
   CardBody,
   Flex,
@@ -16,9 +15,10 @@ import type {
 } from '@sreportal/plugin-sreportal-common';
 import { sreportalApiRef } from '../api';
 import { useDebounced } from '../hooks/useDebounced';
-import { usePoll } from '../hooks/usePoll';
+import { useLoad } from '../hooks/useLoad';
 import { usePortalContext } from '../hooks/usePortalContext';
 import { ErrorNotice } from './ErrorNotice';
+import { RefreshBar } from './RefreshBar';
 
 /** Delay between the last keystroke in the search and the request. */
 const FILTER_DEBOUNCE_MS = 300;
@@ -82,48 +82,21 @@ function AlertsContent(props: { portal: string }) {
   const { portal } = props;
   const api = useApi(sreportalApiRef);
   const [filters, setFilters] = useState<Filters>(NO_FILTERS);
-  const [resources, setResources] = useState<
-    AlertmanagerResource[] | undefined
-  >();
-  const [error, setError] = useState<Error | undefined>();
-  const [refreshedAt, setRefreshedAt] = useState<Date | undefined>();
-  const mounted = useRef(true);
-  const latestRequest = useRef(0);
-
   const applied = useDebounced(filters, FILTER_DEBOUNCE_MS);
 
-  const load = useCallback(async () => {
-    const request = ++latestRequest.current;
-    try {
-      const result = await api.listAlerts(portal, {
+  const fetchAlerts = useCallback(
+    () =>
+      api.listAlerts(portal, {
         search: applied.search || undefined,
         state: applied.state === ALL_STATES ? undefined : applied.state,
-      });
-      if (mounted.current && request === latestRequest.current) {
-        setResources(result);
-        setError(undefined);
-        setRefreshedAt(new Date());
-      }
-    } catch (e) {
-      if (mounted.current && request === latestRequest.current) {
-        setError(e instanceof Error ? e : new Error(String(e)));
-      }
-    }
-  }, [api, portal, applied]);
-
-  useEffect(() => {
-    mounted.current = true;
-    load();
-    return () => {
-      mounted.current = false;
-    };
-  }, [load]);
-
-  usePoll(load);
+      }),
+    [api, portal, applied],
+  );
+  const { data: resources, error, refreshedAt, refresh } = useLoad(fetchAlerts);
 
   return (
     <Flex direction="column" gap="4">
-      <Flex align="end" gap="3">
+      <RefreshBar refreshedAt={refreshedAt} onRefresh={refresh}>
         <SearchField
           label="Search"
           value={filters.search}
@@ -135,15 +108,7 @@ function AlertsContent(props: { portal: string }) {
           value={filters.state}
           onChange={key => setFilters(f => ({ ...f, state: String(key) }))}
         />
-        <Button variant="secondary" onPress={() => load()}>
-          Refresh
-        </Button>
-        {refreshedAt && (
-          <Text color="secondary">
-            Last refreshed {refreshedAt.toLocaleTimeString()}
-          </Text>
-        )}
-      </Flex>
+      </RefreshBar>
       {error && <ErrorNotice error={error} />}
       {resources === undefined && !error && <Progress />}
       {resources?.length === 0 && <Text>No Alertmanager resources</Text>}

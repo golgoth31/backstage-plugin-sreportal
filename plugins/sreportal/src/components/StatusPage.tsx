@@ -1,15 +1,17 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback } from 'react';
 import { Progress, useApi } from '@backstage/frontend-plugin-api';
-import { Badge, Button, Card, CardBody, Flex, Text } from '@backstage/ui';
+import { Badge, Card, CardBody, Flex, Text } from '@backstage/ui';
 import type {
   Component,
   Incident,
   Maintenance,
 } from '@sreportal/plugin-sreportal-common';
 import { sreportalApiRef } from '../api';
-import { usePoll } from '../hooks/usePoll';
+import { useLoad } from '../hooks/useLoad';
 import { usePortalContext } from '../hooks/usePortalContext';
+import { formatTime } from '../utils/format';
 import { ErrorNotice } from './ErrorNotice';
+import { RefreshBar } from './RefreshBar';
 
 const UNGROUPED = 'Ungrouped';
 
@@ -22,14 +24,6 @@ type StatusData = {
 /** `partial_outage` to `partial outage`. */
 function statusLabel(status: string): string {
   return status.replace(/_/g, ' ');
-}
-
-function formatTime(timestamp: string | undefined): string | undefined {
-  if (!timestamp) {
-    return undefined;
-  }
-  const date = new Date(timestamp);
-  return Number.isNaN(date.getTime()) ? timestamp : date.toLocaleString();
 }
 
 /** Group name to its components, groups sorted by name with `Ungrouped` last. */
@@ -151,54 +145,20 @@ function MaintenanceCard(props: { maintenance: Maintenance }) {
 function StatusContent(props: { portal: string }) {
   const { portal } = props;
   const api = useApi(sreportalApiRef);
-  const [data, setData] = useState<StatusData | undefined>();
-  const [error, setError] = useState<Error | undefined>();
-  const [refreshedAt, setRefreshedAt] = useState<Date | undefined>();
-  const mounted = useRef(true);
-  const latestRequest = useRef(0);
 
-  const load = useCallback(async () => {
-    const request = ++latestRequest.current;
-    try {
-      const [components, incidents, maintenances] = await Promise.all([
-        api.listComponents(portal),
-        api.listIncidents(portal),
-        api.listMaintenances(portal),
-      ]);
-      if (mounted.current && request === latestRequest.current) {
-        setData({ components, incidents, maintenances });
-        setError(undefined);
-        setRefreshedAt(new Date());
-      }
-    } catch (e) {
-      if (mounted.current && request === latestRequest.current) {
-        setError(e instanceof Error ? e : new Error(String(e)));
-      }
-    }
+  const fetchStatus = useCallback(async (): Promise<StatusData> => {
+    const [components, incidents, maintenances] = await Promise.all([
+      api.listComponents(portal),
+      api.listIncidents(portal),
+      api.listMaintenances(portal),
+    ]);
+    return { components, incidents, maintenances };
   }, [api, portal]);
-
-  useEffect(() => {
-    mounted.current = true;
-    load();
-    return () => {
-      mounted.current = false;
-    };
-  }, [load]);
-
-  usePoll(load);
+  const { data, error, refreshedAt, refresh } = useLoad(fetchStatus);
 
   return (
     <Flex direction="column" gap="4">
-      <Flex align="center" gap="3">
-        <Button variant="secondary" onPress={() => load()}>
-          Refresh
-        </Button>
-        {refreshedAt && (
-          <Text color="secondary">
-            Last refreshed {refreshedAt.toLocaleTimeString()}
-          </Text>
-        )}
-      </Flex>
+      <RefreshBar refreshedAt={refreshedAt} onRefresh={refresh} />
       {error && <ErrorNotice error={error} />}
       {data === undefined && !error && <Progress />}
       {data && (

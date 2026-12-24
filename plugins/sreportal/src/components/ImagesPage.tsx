@@ -1,8 +1,7 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useState } from 'react';
 import { Progress, useApi } from '@backstage/frontend-plugin-api';
 import {
   Badge,
-  Button,
   Card,
   CardBody,
   Flex,
@@ -13,9 +12,10 @@ import {
 import type { Image, WorkloadRef } from '@sreportal/plugin-sreportal-common';
 import { sreportalApiRef } from '../api';
 import { useDebounced } from '../hooks/useDebounced';
-import { usePoll } from '../hooks/usePoll';
+import { useLoad } from '../hooks/useLoad';
 import { usePortalContext } from '../hooks/usePortalContext';
 import { ErrorNotice } from './ErrorNotice';
+import { RefreshBar } from './RefreshBar';
 
 /** Delay between the last keystroke in the search and the request. */
 const FILTER_DEBOUNCE_MS = 300;
@@ -107,47 +107,24 @@ function ImagesContent(props: { portal: string }) {
   const { portal } = props;
   const api = useApi(sreportalApiRef);
   const [filters, setFilters] = useState<Filters>(NO_FILTERS);
-  const [images, setImages] = useState<Image[] | undefined>();
-  const [error, setError] = useState<Error | undefined>();
-  const [refreshedAt, setRefreshedAt] = useState<Date | undefined>();
-  const mounted = useRef(true);
-  const latestRequest = useRef(0);
-
   const applied = useDebounced(filters, FILTER_DEBOUNCE_MS);
 
-  const load = useCallback(async () => {
-    const request = ++latestRequest.current;
-    try {
-      const result = await api.listImages(portal, {
-        search: applied.search || undefined,
-        tagTypeFilter:
-          applied.tagType === ALL_TAG_TYPES ? undefined : applied.tagType,
-      });
-      if (mounted.current && request === latestRequest.current) {
-        setImages(result.images);
-        setError(undefined);
-        setRefreshedAt(new Date());
-      }
-    } catch (e) {
-      if (mounted.current && request === latestRequest.current) {
-        setError(e instanceof Error ? e : new Error(String(e)));
-      }
-    }
-  }, [api, portal, applied]);
-
-  useEffect(() => {
-    mounted.current = true;
-    load();
-    return () => {
-      mounted.current = false;
-    };
-  }, [load]);
-
-  usePoll(load);
+  const fetchImages = useCallback(
+    async () =>
+      (
+        await api.listImages(portal, {
+          search: applied.search || undefined,
+          tagTypeFilter:
+            applied.tagType === ALL_TAG_TYPES ? undefined : applied.tagType,
+        })
+      ).images,
+    [api, portal, applied],
+  );
+  const { data: images, error, refreshedAt, refresh } = useLoad(fetchImages);
 
   return (
     <Flex direction="column" gap="4">
-      <Flex align="end" gap="3">
+      <RefreshBar refreshedAt={refreshedAt} onRefresh={refresh}>
         <SearchField
           label="Search"
           value={filters.search}
@@ -159,15 +136,7 @@ function ImagesContent(props: { portal: string }) {
           value={filters.tagType}
           onChange={key => setFilters(f => ({ ...f, tagType: String(key) }))}
         />
-        <Button variant="secondary" onPress={() => load()}>
-          Refresh
-        </Button>
-        {refreshedAt && (
-          <Text color="secondary">
-            Last refreshed {refreshedAt.toLocaleTimeString()}
-          </Text>
-        )}
-      </Flex>
+      </RefreshBar>
       {error && <ErrorNotice error={error} />}
       {images === undefined && !error && <Progress />}
       {images?.length === 0 && <Text>No images</Text>}

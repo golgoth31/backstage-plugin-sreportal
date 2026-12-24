@@ -1,7 +1,6 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useState } from 'react';
 import { Progress, useApi } from '@backstage/frontend-plugin-api';
 import {
-  Button,
   Card,
   CardBody,
   Flex,
@@ -13,9 +12,11 @@ import {
 import type { Fqdn } from '@sreportal/plugin-sreportal-common';
 import { sreportalApiRef } from '../api';
 import { useDebounced } from '../hooks/useDebounced';
-import { usePoll } from '../hooks/usePoll';
+import { useLoad } from '../hooks/useLoad';
 import { usePortalContext } from '../hooks/usePortalContext';
+import { safeLink } from '../utils/format';
 import { ErrorNotice } from './ErrorNotice';
+import { RefreshBar } from './RefreshBar';
 
 /** Delay between the last keystroke in a filter and the request. */
 const FILTER_DEBOUNCE_MS = 300;
@@ -49,23 +50,9 @@ export function groupFqdns(fqdns: Fqdn[]): [string, Fqdn[]][] {
   });
 }
 
-/** Bookmark URLs come from cluster annotations: only link http(s) ones. */
-function safeBookmarkUrl(fqdn: Fqdn): string | undefined {
-  const url = fqdn.bookmark?.url;
-  if (!url) {
-    return undefined;
-  }
-  try {
-    const { protocol } = new URL(url);
-    return protocol === 'http:' || protocol === 'https:' ? url : undefined;
-  } catch {
-    return undefined;
-  }
-}
-
 function FqdnCard(props: { fqdn: Fqdn }) {
   const { fqdn } = props;
-  const href = safeBookmarkUrl(fqdn);
+  const href = safeLink(fqdn.bookmark?.url);
   const namespace = fqdn.originRef?.namespace;
   const details = [fqdn.recordType, fqdn.source, namespace]
     .filter(Boolean)
@@ -97,49 +84,26 @@ function LinksContent(props: { portal: string }) {
   const { portal } = props;
   const api = useApi(sreportalApiRef);
   const [filters, setFilters] = useState<Filters>(NO_FILTERS);
-  const [fqdns, setFqdns] = useState<Fqdn[] | undefined>();
-  const [error, setError] = useState<Error | undefined>();
-  const [refreshedAt, setRefreshedAt] = useState<Date | undefined>();
-  const mounted = useRef(true);
-  const latestRequest = useRef(0);
-
   const applied = useDebounced(filters, FILTER_DEBOUNCE_MS);
 
-  const load = useCallback(async () => {
-    const request = ++latestRequest.current;
-    try {
-      const result = await api.listFqdns(portal, {
-        search: applied.search || undefined,
-        source: applied.source || undefined,
-        namespace: applied.namespace || undefined,
-      });
-      if (mounted.current && request === latestRequest.current) {
-        setFqdns(result.fqdns);
-        setError(undefined);
-        setRefreshedAt(new Date());
-      }
-    } catch (e) {
-      if (mounted.current && request === latestRequest.current) {
-        setError(e instanceof Error ? e : new Error(String(e)));
-      }
-    }
-  }, [api, portal, applied]);
-
-  useEffect(() => {
-    mounted.current = true;
-    load();
-    return () => {
-      mounted.current = false;
-    };
-  }, [load]);
-
-  usePoll(load);
+  const fetchFqdns = useCallback(
+    async () =>
+      (
+        await api.listFqdns(portal, {
+          search: applied.search || undefined,
+          source: applied.source || undefined,
+          namespace: applied.namespace || undefined,
+        })
+      ).fqdns,
+    [api, portal, applied],
+  );
+  const { data: fqdns, error, refreshedAt, refresh } = useLoad(fetchFqdns);
 
   const groups = groupFqdns(fqdns ?? []);
 
   return (
     <Flex direction="column" gap="4">
-      <Flex align="end" gap="3">
+      <RefreshBar refreshedAt={refreshedAt} onRefresh={refresh}>
         <SearchField
           label="Search"
           value={filters.search}
@@ -155,15 +119,7 @@ function LinksContent(props: { portal: string }) {
           value={filters.namespace}
           onChange={namespace => setFilters(f => ({ ...f, namespace }))}
         />
-        <Button variant="secondary" onPress={() => load()}>
-          Refresh
-        </Button>
-        {refreshedAt && (
-          <Text color="secondary">
-            Last refreshed {refreshedAt.toLocaleTimeString()}
-          </Text>
-        )}
-      </Flex>
+      </RefreshBar>
       {error && <ErrorNotice error={error} />}
       {fqdns === undefined && !error && <Progress />}
       {fqdns?.length === 0 && <Text>No DNS records</Text>}
