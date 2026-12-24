@@ -1,14 +1,6 @@
 import { useCallback, useState } from 'react';
 import { Progress, useApi } from '@backstage/frontend-plugin-api';
-import {
-  Card,
-  CardBody,
-  Flex,
-  Grid,
-  SearchField,
-  Text,
-  TextField,
-} from '@backstage/ui';
+import { Flex, SearchField, Text, TextField } from '@backstage/ui';
 import type { Fqdn } from '@sreportal/plugin-sreportal-common';
 import { sreportalApiRef } from '../api';
 import { useDebounced } from '../hooks/useDebounced';
@@ -62,35 +54,24 @@ export function groupFqdns(fqdns: Fqdn[]): [string, Fqdn[]][] {
   });
 }
 
-function FqdnCard(props: { fqdn: Fqdn }) {
+function FqdnName(props: { fqdn: Fqdn }) {
   const { fqdn } = props;
   const href = safeLink(fqdn.bookmark?.url);
-  const namespace = fqdn.originRef?.namespace;
-  const details = [fqdn.recordType, fqdn.source, namespace]
-    .filter(Boolean)
-    .join(' · ');
-  const targets = formatTargets(fqdn.targets);
-  const body = (
-    <CardBody>
-      <Flex direction="column" gap="1">
-        <Text weight="bold">{fqdn.name}</Text>
-        {details && <Text color="secondary">{details}</Text>}
-        {targets && <Text color="secondary">{targets}</Text>}
-        {fqdn.description && <Text color="secondary">{fqdn.description}</Text>}
-      </Flex>
-    </CardBody>
-  );
-  return href ? (
-    <Card
-      href={href}
-      label={`Open ${fqdn.name}`}
-      target="_blank"
-      rel="noopener noreferrer"
-    >
-      {body}
-    </Card>
-  ) : (
-    <Card>{body}</Card>
+  return (
+    <>
+      {href ? (
+        <a href={href} target="_blank" rel="noopener noreferrer">
+          {fqdn.name}
+        </a>
+      ) : (
+        fqdn.name
+      )}
+      {fqdn.description ? (
+        <Text as="div" color="secondary">
+          {fqdn.description}
+        </Text>
+      ) : null}
+    </>
   );
 }
 
@@ -148,20 +129,50 @@ function LinksContent(props: { portal: string }) {
       {error && <ErrorNotice error={error} />}
       {fqdns === undefined && !error && <Progress />}
       {fqdns?.length === 0 && <Text>No DNS records</Text>}
-      {groups.map(([group, items]) => (
-        <Flex key={group} direction="column" gap="2">
-          <Text as="h3" variant="title-small">
-            {group}
-          </Text>
-          <Grid.Root columns={{ initial: '1', md: '3' }} gap="3">
-            {items.map(fqdn => (
-              <Grid.Item key={`${fqdn.name}/${fqdn.recordType}`}>
-                <FqdnCard fqdn={fqdn} />
-              </Grid.Item>
-            ))}
-          </Grid.Root>
-        </Flex>
-      ))}
+      {groups.length > 0 && (
+        <table className="sreportal-table" aria-label="DNS records">
+          <thead>
+            <tr>
+              <th>Status</th>
+              <th>FQDN</th>
+              <th>Record type</th>
+              <th>Target</th>
+              <th>Source</th>
+            </tr>
+          </thead>
+          {groups.map(([group, items]) => (
+            <tbody key={group}>
+              <tr>
+                <td colSpan={5}>
+                  <Text as="h3" variant="title-small">
+                    {group}
+                  </Text>
+                </td>
+              </tr>
+              {items.map(fqdn => {
+                const targets = formatTargets(fqdn.targets);
+                return (
+                  <tr key={`${fqdn.name}/${fqdn.recordType}`}>
+                    <td>{fqdn.syncStatus || '—'}</td>
+                    <td className="sreportal-wrap">
+                      <FqdnName fqdn={fqdn} />
+                    </td>
+                    <td>{fqdn.recordType}</td>
+                    <td className="sreportal-wrap">
+                      {targets ? (
+                        <span className="sreportal-mono">{targets}</span>
+                      ) : (
+                        '—'
+                      )}
+                    </td>
+                    <td>{fqdn.source}</td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          ))}
+        </table>
+      )}
     </Flex>
   );
 }

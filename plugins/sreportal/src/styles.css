@@ -66,3 +66,30 @@
   align-items: flex-end;
   gap: 8px;
 }
+
+.sreportal-table {
+  width: 100%;
+}
+
+table.sreportal-table,
+.sreportal-table table {
+  width: 100%;
+  table-layout: fixed;
+  border-collapse: collapse;
+}
+
+.sreportal-table th,
+.sreportal-table td,
+.sreportal-table table th,
+.sreportal-table table td {
+  padding: 4px 8px;
+  text-align: left;
+  vertical-align: top;
+  border-bottom: 1px solid
+    var(--sreportal-border, color-mix(in srgb, currentColor 16%, transparent));
+}
+
+.sreportal-table .sreportal-wrap {
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}

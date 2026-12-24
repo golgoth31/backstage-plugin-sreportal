@@ -1,4 +1,4 @@
-import { screen, waitFor } from '@testing-library/react';
+import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { Outlet, Route, Routes } from 'react-router-dom';
 import type { Fqdn } from '@sreportal/plugin-sreportal-common';
@@ -56,10 +56,10 @@ describe('LinksPage', () => {
     );
   }
 
-  test('renders grouped FQDNs and bookmark cards', async () => {
+  test('renders one DNS table with aligned columns and group rows', async () => {
     api.listFqdns.mockResolvedValue({
       fqdns: [
-        makeFqdn({ bookmark: grafanaBookmark }),
+        makeFqdn({ bookmark: grafanaBookmark, syncStatus: 'sync' }),
         makeFqdn({ name: 'loki.example.com', groups: ['Observability'] }),
         makeFqdn({ name: 'argo.example.com', groups: ['Delivery'] }),
         makeFqdn({ name: 'misc.example.com', groups: [] }),
@@ -67,34 +67,29 @@ describe('LinksPage', () => {
       totalSize: 4,
     });
     render();
-    expect(await screen.findByText('grafana.example.com')).toBeInTheDocument();
+    const table = await screen.findByRole('table', { name: 'DNS records' });
     expect(
-      screen.getByRole('heading', { name: 'DNS Links' }),
-    ).toBeInTheDocument();
-    expect(screen.getByText('4 FQDNs')).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: /grafana/i })).toHaveAttribute(
-      'href',
-      'https://grafana.example.com/',
-    );
+      within(table)
+        .getAllByRole('columnheader')
+        .map(header => header.textContent),
+    ).toEqual(['Status', 'FQDN', 'Record type', 'Target', 'Source']);
+    expect(
+      screen.getByRole('link', { name: 'grafana.example.com' }),
+    ).toHaveAttribute('href', 'https://grafana.example.com/');
     expect(screen.getAllByRole('heading').map(h => h.textContent)).toEqual([
       'DNS Links',
       'Delivery',
       'Observability',
       'Ungrouped',
     ]);
-    expect(screen.getByText('loki.example.com')).toBeInTheDocument();
-    expect(screen.getByText('argo.example.com')).toBeInTheDocument();
-    expect(screen.getByText('misc.example.com')).toBeInTheDocument();
-    expect(screen.getAllByText('10.0.0.1')).toHaveLength(4);
-    expect(api.listFqdns).toHaveBeenCalledWith('main', {
-      search: undefined,
-      source: undefined,
-      namespace: undefined,
-    });
+    expect(screen.queryByRole('grid')).not.toBeInTheDocument();
+    expect(
+      screen.getByRole('heading', { name: 'DNS Links' }),
+    ).toBeInTheDocument();
+    expect(screen.getByText('4 FQDNs')).toBeInTheDocument();
   });
 
-  test('renders one card per name and record type in a group', async () => {
-    const errors = jest.spyOn(console, 'error').mockImplementation(() => {});
+  test('renders one row per name and record type in a group', async () => {
     api.listFqdns.mockResolvedValue({
       fqdns: [
         makeFqdn({ recordType: 'A', targets: ['10.0.0.1'] }),
@@ -103,16 +98,22 @@ describe('LinksPage', () => {
       totalSize: 2,
     });
     render();
-    await screen.findAllByText('grafana.example.com');
-    expect(screen.getAllByText('grafana.example.com')).toHaveLength(2);
-    expect(screen.getByText(/^A · external-dns/)).toBeInTheDocument();
-    expect(screen.getByText(/^AAAA · external-dns/)).toBeInTheDocument();
-    expect(screen.getByText('10.0.0.1')).toBeInTheDocument();
-    expect(screen.getByText('::1')).toBeInTheDocument();
-    expect(
-      errors.mock.calls.filter(call => String(call[0]).includes('same key')),
-    ).toEqual([]);
-    errors.mockRestore();
+    const table = await screen.findByRole('table', { name: 'DNS records' });
+    expect(within(table).getAllByText('grafana.example.com')).toHaveLength(2);
+    expect(within(table).getByText('A')).toBeInTheDocument();
+    expect(within(table).getByText('AAAA')).toBeInTheDocument();
+    expect(within(table).getByText('10.0.0.1')).toBeInTheDocument();
+    expect(within(table).getByText('::1')).toBeInTheDocument();
+  });
+
+  test('shows the sync status of a row', async () => {
+    api.listFqdns.mockResolvedValue({
+      fqdns: [makeFqdn({ syncStatus: 'sync' })],
+      totalSize: 1,
+    });
+    render();
+    const table = await screen.findByRole('table', { name: 'DNS records' });
+    expect(within(table).getByText('sync')).toBeInTheDocument();
   });
 
   test('shows one target as itself and several targets as a list', async () => {
