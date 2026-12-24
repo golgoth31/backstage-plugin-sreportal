@@ -1,4 +1,4 @@
-import { createClient } from '@connectrpc/connect';
+import { Code, ConnectError, createClient } from '@connectrpc/connect';
 import type { Client, Transport } from '@connectrpc/connect';
 import type { HealthStatus } from '@sreportal/plugin-sreportal-common';
 import express from 'express';
@@ -63,6 +63,60 @@ export function createSreportalClients(transport: Transport): SreportalClients {
 
 const UNAVAILABLE = { error: 'SRE Portal is unavailable' };
 
+const HTTP_STATUS_BY_CODE: Partial<Record<Code, number>> = {
+  [Code.InvalidArgument]: 400,
+  [Code.FailedPrecondition]: 400,
+  [Code.OutOfRange]: 400,
+  [Code.Unauthenticated]: 401,
+  [Code.PermissionDenied]: 403,
+  [Code.NotFound]: 404,
+  [Code.AlreadyExists]: 409,
+  [Code.Aborted]: 409,
+  [Code.ResourceExhausted]: 429,
+  [Code.Unimplemented]: 501,
+  [Code.DeadlineExceeded]: 504,
+};
+
+/**
+ * True when the error, or one of its causes, is a Node network error such as
+ * `ECONNREFUSED`. The Connect transport reports those as `internal` errors
+ * carrying the system error as `cause`.
+ */
+function isNetworkError(error: unknown): boolean {
+  // Not `instanceof Error`: system errors can come from another JS realm.
+  let current = error;
+  for (let depth = 0; depth < 5; depth++) {
+    if (typeof current !== 'object' || current === null) {
+      return false;
+    }
+    const { code, cause } = current as { code?: unknown; cause?: unknown };
+    if (typeof code === 'string' && /^(E[A-Z]+|UND_ERR_\w+)$/.test(code)) {
+      return true;
+    }
+    current = cause;
+  }
+  return false;
+}
+
+/**
+ * Translates an RPC failure into an HTTP status and JSON body. Errors that are
+ * not Connect errors, Connect `unavailable` errors and network failures mean
+ * SRE Portal could not be reached (502). Other Connect errors keep their meaning and message.
+ */
+function toHttpError(error: unknown): { status: number; body: object } {
+  if (
+    !(error instanceof ConnectError) ||
+    error.code === Code.Unavailable ||
+    isNetworkError(error)
+  ) {
+    return { status: 502, body: UNAVAILABLE };
+  }
+  return {
+    status: HTTP_STATUS_BY_CODE[error.code] ?? 500,
+    body: { error: error.rawMessage },
+  };
+}
+
 function queryString(req: express.Request, name: string): string {
   const value = req.query[name];
   return typeof value === 'string' ? value : '';
@@ -117,7 +171,7 @@ export async function createRouter({
 
   /**
    * Calls the RPC, then answers 200 with the mapped result. Only the RPC is
-   * guarded: a failure there is an upstream outage (502), while a mapping bug
+   * guarded: its failures are translated by `toHttpError`, while a mapping bug
    * is a plugin error and surfaces as a 500.
    */
   async function upstream<R, T>(
@@ -128,8 +182,9 @@ export async function createRouter({
     let response: R;
     try {
       response = await call();
-    } catch {
-      res.status(502).json(UNAVAILABLE);
+    } catch (error) {
+      const { status, body } = toHttpError(error);
+      res.status(status).json(body);
       return;
     }
     res.json(map(response));

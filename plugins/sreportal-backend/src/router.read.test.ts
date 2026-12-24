@@ -4,6 +4,7 @@ import {
   type MessageInitShape,
 } from '@bufbuild/protobuf';
 import { timestampFromDate } from '@bufbuild/protobuf/wkt';
+import { Code, ConnectError } from '@connectrpc/connect';
 import express from 'express';
 import request from 'supertest';
 import { ListAlertsResponseSchema } from './gen/sreportal/v1/alertmanager_pb';
@@ -542,5 +543,82 @@ describe('read routes', () => {
     const res = await authedGet(path);
     expect(res.status).toBe(502);
     expect(res.body).toEqual({ error: 'SRE Portal is unavailable' });
+  });
+
+  test('a Connect internal error caused by a network failure returns 502', async () => {
+    const cause = Object.assign(new Error('connect ECONNREFUSED'), {
+      code: 'ECONNREFUSED',
+    });
+    fakeConnect.listPortals.mockRejectedValue(
+      new ConnectError(
+        'connect ECONNREFUSED',
+        Code.Internal,
+        undefined,
+        undefined,
+        cause,
+      ),
+    );
+    const res = await authedGet('/portals');
+    expect(res.status).toBe(502);
+    expect(res.body).toEqual({ error: 'SRE Portal is unavailable' });
+  });
+
+  test('Connect unavailable returns 502', async () => {
+    fakeConnect.listPortals.mockRejectedValue(
+      new ConnectError('connection refused', Code.Unavailable),
+    );
+    const res = await authedGet('/portals');
+    expect(res.status).toBe(502);
+    expect(res.body).toEqual({ error: 'SRE Portal is unavailable' });
+  });
+
+  test.each([
+    [Code.InvalidArgument, 400],
+    [Code.FailedPrecondition, 400],
+    [Code.OutOfRange, 400],
+    [Code.Unauthenticated, 401],
+    [Code.PermissionDenied, 403],
+    [Code.NotFound, 404],
+    [Code.AlreadyExists, 409],
+    [Code.Aborted, 409],
+    [Code.ResourceExhausted, 429],
+    [Code.Unimplemented, 501],
+    [Code.DeadlineExceeded, 504],
+    [Code.Internal, 500],
+    [Code.Unknown, 500],
+  ])(
+    'Connect code %s returns HTTP %s with the Connect message',
+    async (code, status) => {
+      fakeConnect.listFqdns.mockRejectedValue(
+        new ConnectError('portal "ghost" rejected', code),
+      );
+      const res = await authedGet('/portals/ghost/fqdns');
+      expect(res.status).toBe(status);
+      expect(res.body).toEqual({ error: 'portal "ghost" rejected' });
+    },
+  );
+
+  test('not_found returns 404 with the Connect message', async () => {
+    fakeConnect.listComponents.mockRejectedValue(
+      new ConnectError('portal "ghost" not found', Code.NotFound),
+    );
+    const res = await authedGet('/portals/ghost/components');
+    expect(res.status).toBe(404);
+    expect(res.body.error).toBe('portal "ghost" not found');
+  });
+
+  test('invalid_argument returns 400 with the Connect message', async () => {
+    fakeConnect.listReleases.mockRejectedValue(
+      new ConnectError('invalid day "tomorrow"', Code.InvalidArgument),
+    );
+    const res = await authedGet('/portals/main/releases?day=tomorrow');
+    expect(res.status).toBe(400);
+    expect(res.body.error).toBe('invalid day "tomorrow"');
+  });
+
+  test('a mapping failure after a successful RPC returns 500, not 502', async () => {
+    fakeConnect.listPortals.mockResolvedValue({ portals: [null] });
+    const res = await authedGet('/portals');
+    expect(res.status).toBe(500);
   });
 });
