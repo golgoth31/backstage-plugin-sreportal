@@ -80,6 +80,7 @@ describe('LinksPage', () => {
     expect(screen.getByText('loki.example.com')).toBeInTheDocument();
     expect(screen.getByText('argo.example.com')).toBeInTheDocument();
     expect(screen.getByText('misc.example.com')).toBeInTheDocument();
+    expect(screen.getAllByText('10.0.0.1')).toHaveLength(4);
     expect(api.listFqdns).toHaveBeenCalledWith('main', {
       search: undefined,
       source: undefined,
@@ -101,10 +102,29 @@ describe('LinksPage', () => {
     expect(screen.getAllByText('grafana.example.com')).toHaveLength(2);
     expect(screen.getByText(/^A · external-dns/)).toBeInTheDocument();
     expect(screen.getByText(/^AAAA · external-dns/)).toBeInTheDocument();
+    expect(screen.getByText('10.0.0.1')).toBeInTheDocument();
+    expect(screen.getByText('::1')).toBeInTheDocument();
     expect(
       errors.mock.calls.filter(call => String(call[0]).includes('same key')),
     ).toEqual([]);
     errors.mockRestore();
+  });
+
+  test('shows one target as itself and several targets as a list', async () => {
+    api.listFqdns.mockResolvedValue({
+      fqdns: [
+        makeFqdn({ targets: ['10.0.0.1'] }),
+        makeFqdn({
+          name: 'loki.example.com',
+          targets: ['10.0.0.2', '10.0.0.3'],
+        }),
+      ],
+      totalSize: 2,
+    });
+    render();
+    expect(await screen.findByText('grafana.example.com')).toBeInTheDocument();
+    expect(screen.getByText('10.0.0.1')).toBeInTheDocument();
+    expect(screen.getByText('10.0.0.2, 10.0.0.3')).toBeInTheDocument();
   });
 
   test('does not link a bookmark that is not http(s)', async () => {

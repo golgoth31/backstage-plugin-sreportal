@@ -7,7 +7,7 @@ import type {
   Maintenance,
 } from '@sreportal/plugin-sreportal-common';
 import { sreportalApiRef } from '../api';
-import { useLoad } from '../hooks/useLoad';
+import { useLoad, type LoadState } from '../hooks/useLoad';
 import { usePortalContext } from '../hooks/usePortalContext';
 import { formatTime } from '../utils/format';
 import { ErrorNotice } from './ErrorNotice';
@@ -15,11 +15,17 @@ import { RefreshBar } from './RefreshBar';
 
 const UNGROUPED = 'Ungrouped';
 
-type StatusData = {
-  components: Component[];
-  incidents: Incident[];
-  maintenances: Maintenance[];
-};
+function isSettled<T>(load: LoadState<T>): boolean {
+  return load.data !== undefined || load.error !== undefined;
+}
+
+function latestRefresh(...dates: Array<Date | undefined>): Date | undefined {
+  const present = dates.filter((date): date is Date => date !== undefined);
+  if (present.length === 0) {
+    return undefined;
+  }
+  return present.reduce((latest, date) => (date > latest ? date : latest));
+}
 
 /** `partial_outage` to `partial outage`. */
 function statusLabel(status: string): string {
@@ -146,60 +152,93 @@ function StatusContent(props: { portal: string }) {
   const { portal } = props;
   const api = useApi(sreportalApiRef);
 
-  const fetchStatus = useCallback(async (): Promise<StatusData> => {
-    const [components, incidents, maintenances] = await Promise.all([
-      api.listComponents(portal),
-      api.listIncidents(portal),
-      api.listMaintenances(portal),
+  const fetchComponents = useCallback(
+    () => api.listComponents(portal),
+    [api, portal],
+  );
+  const fetchIncidents = useCallback(
+    () => api.listIncidents(portal),
+    [api, portal],
+  );
+  const fetchMaintenances = useCallback(
+    () => api.listMaintenances(portal),
+    [api, portal],
+  );
+  const components = useLoad(fetchComponents);
+  const incidents = useLoad(fetchIncidents);
+  const maintenances = useLoad(fetchMaintenances);
+
+  const refreshComponents = components.refresh;
+  const refreshIncidents = incidents.refresh;
+  const refreshMaintenances = maintenances.refresh;
+  const refresh = useCallback(() => {
+    void Promise.all([
+      refreshComponents(),
+      refreshIncidents(),
+      refreshMaintenances(),
     ]);
-    return { components, incidents, maintenances };
-  }, [api, portal]);
-  const { data, error, refreshedAt, refresh } = useLoad(fetchStatus);
+  }, [refreshComponents, refreshIncidents, refreshMaintenances]);
+
+  const ready =
+    isSettled(components) && isSettled(incidents) && isSettled(maintenances);
+  const refreshedAt = latestRefresh(
+    components.refreshedAt,
+    incidents.refreshedAt,
+    maintenances.refreshedAt,
+  );
 
   return (
     <Flex direction="column" gap="4">
       <RefreshBar refreshedAt={refreshedAt} onRefresh={refresh} />
-      {error && <ErrorNotice error={error} />}
-      {data === undefined && !error && <Progress />}
-      {data && (
+      {!ready && <Progress />}
+      {ready && (
         <>
-          <Section
-            title="Components"
-            empty="No components"
-            isEmpty={data.components.length === 0}
-          >
-            {groupComponents(data.components).map(([group, items]) => (
-              <Flex key={group} direction="column" gap="2">
-                <Text as="h3" variant="body-large" weight="bold">
-                  {group}
-                </Text>
-                {items.map(component => (
-                  <ComponentCard key={component.name} component={component} />
-                ))}
-              </Flex>
-            ))}
-          </Section>
-          <Section
-            title="Incidents"
-            empty="No incidents"
-            isEmpty={data.incidents.length === 0}
-          >
-            {data.incidents.map(incident => (
-              <IncidentCard key={incident.name} incident={incident} />
-            ))}
-          </Section>
-          <Section
-            title="Maintenances"
-            empty="No maintenances"
-            isEmpty={data.maintenances.length === 0}
-          >
-            {data.maintenances.map(maintenance => (
-              <MaintenanceCard
-                key={maintenance.name}
-                maintenance={maintenance}
-              />
-            ))}
-          </Section>
+          {components.error && <ErrorNotice error={components.error} />}
+          {components.data && (
+            <Section
+              title="Components"
+              empty="No components"
+              isEmpty={components.data.length === 0}
+            >
+              {groupComponents(components.data).map(([group, items]) => (
+                <Flex key={group} direction="column" gap="2">
+                  <Text as="h3" variant="body-large" weight="bold">
+                    {group}
+                  </Text>
+                  {items.map(component => (
+                    <ComponentCard key={component.name} component={component} />
+                  ))}
+                </Flex>
+              ))}
+            </Section>
+          )}
+          {incidents.error && <ErrorNotice error={incidents.error} />}
+          {incidents.data && (
+            <Section
+              title="Incidents"
+              empty="No incidents"
+              isEmpty={incidents.data.length === 0}
+            >
+              {incidents.data.map(incident => (
+                <IncidentCard key={incident.name} incident={incident} />
+              ))}
+            </Section>
+          )}
+          {maintenances.error && <ErrorNotice error={maintenances.error} />}
+          {maintenances.data && (
+            <Section
+              title="Maintenances"
+              empty="No maintenances"
+              isEmpty={maintenances.data.length === 0}
+            >
+              {maintenances.data.map(maintenance => (
+                <MaintenanceCard
+                  key={maintenance.name}
+                  maintenance={maintenance}
+                />
+              ))}
+            </Section>
+          )}
         </>
       )}
     </Flex>

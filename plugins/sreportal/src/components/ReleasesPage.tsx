@@ -90,6 +90,8 @@ function ReleasesContent(props: { portal: string }) {
     };
   }, [api, portal, selectedDay]);
   const { data, error, refreshedAt, refresh } = useLoad(fetchReleases);
+  const shownDay = data ? pickDay(data.days, selectedDay) : '';
+  const dayReady = data !== undefined && data.day === shownDay;
 
   return (
     <Flex direction="column" gap="4">
@@ -98,15 +100,15 @@ function ReleasesContent(props: { portal: string }) {
           <Select
             label="Day"
             options={data.days.map(day => ({ id: day, label: day }))}
-            value={pickDay(data.days, selectedDay)}
+            value={shownDay}
             onChange={key => setSelectedDay(String(key))}
           />
         )}
       </RefreshBar>
       {error && <ErrorNotice error={error} />}
-      {data === undefined && !error && <Progress />}
+      {(data === undefined || !dayReady) && !error && <Progress />}
       {data && data.days.length === 0 && <Text>No releases</Text>}
-      {data && data.days.length > 0 && (
+      {dayReady && data.days.length > 0 && (
         <>
           <Text color="secondary">
             Releases are kept for {data.ttlDays} days

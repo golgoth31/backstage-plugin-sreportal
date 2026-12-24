@@ -23,6 +23,17 @@ const FILTER_DEBOUNCE_MS = 300;
 
 const UNGROUPED = 'Ungrouped';
 
+/** One target as itself, several as a comma-separated list. */
+function formatTargets(targets: string[]): string | undefined {
+  if (targets.length === 0) {
+    return undefined;
+  }
+  if (targets.length === 1) {
+    return targets[0];
+  }
+  return targets.join(', ');
+}
+
 type Filters = { search: string; source: string; namespace: string };
 
 const NO_FILTERS: Filters = { search: '', source: '', namespace: '' };
@@ -57,11 +68,13 @@ function FqdnCard(props: { fqdn: Fqdn }) {
   const details = [fqdn.recordType, fqdn.source, namespace]
     .filter(Boolean)
     .join(' · ');
+  const targets = formatTargets(fqdn.targets);
   const body = (
     <CardBody>
       <Flex direction="column" gap="1">
         <Text weight="bold">{fqdn.name}</Text>
         {details && <Text color="secondary">{details}</Text>}
+        {targets && <Text color="secondary">{targets}</Text>}
         {fqdn.description && <Text color="secondary">{fqdn.description}</Text>}
       </Flex>
     </CardBody>

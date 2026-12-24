@@ -1,4 +1,4 @@
-import { screen } from '@testing-library/react';
+import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { Outlet, Route, Routes } from 'react-router-dom';
 import type {
@@ -106,6 +106,46 @@ describe('ReleasesPage', () => {
     expect(api.listReleases).toHaveBeenLastCalledWith('main', {
       day: '2026-12-22',
     });
+  });
+
+  test('a day change does not keep the previous day version on screen', async () => {
+    let resolveNext: (value: ReleaseList) => void = () => {};
+    api.listReleaseDays.mockResolvedValue(
+      makeDays({ days: ['2026-12-22', '2026-12-24'] }),
+    );
+    api.listReleases.mockImplementation(async (_portal, query) => {
+      if (query.day === '2026-12-22') {
+        return new Promise<ReleaseList>(resolve => {
+          resolveNext = resolve;
+        });
+      }
+      return makeList();
+    });
+    render();
+    await screen.findByText('1.43.0');
+
+    const user = userEvent.setup();
+    await user.click(screen.getByRole('button', { name: /Day/ }));
+    await user.click(await screen.findByRole('option', { name: '2026-12-22' }));
+
+    await waitFor(() =>
+      expect(api.listReleases).toHaveBeenLastCalledWith('main', {
+        day: '2026-12-22',
+      }),
+    );
+    expect(screen.queryByText('1.43.0')).not.toBeInTheDocument();
+    expect(
+      screen.queryByText('No releases on 2026-12-24'),
+    ).not.toBeInTheDocument();
+
+    resolveNext(
+      makeList({
+        day: '2026-12-22',
+        entries: [makeEntry({ version: '1.42.0' })],
+      }),
+    );
+    expect(await screen.findByText('1.42.0')).toBeInTheDocument();
+    expect(screen.queryByText('1.43.0')).not.toBeInTheDocument();
   });
 
   test('renders one entry per release even with the same version', async () => {

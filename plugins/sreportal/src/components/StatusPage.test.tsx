@@ -176,6 +176,17 @@ describe('StatusPage', () => {
     expect(api.listMaintenances).toHaveBeenCalledTimes(2);
   });
 
+  test('a failed list still shows the other two lists', async () => {
+    api.listComponents.mockRejectedValue(new Error('components failed'));
+    api.listIncidents.mockResolvedValue([makeIncident()]);
+    api.listMaintenances.mockResolvedValue([makeMaintenance()]);
+    render();
+    expect(await screen.findByText('Elevated latency')).toBeInTheDocument();
+    expect(screen.getByText('Database upgrade')).toBeInTheDocument();
+    expect(screen.getByText('components failed')).toBeInTheDocument();
+    expect(screen.queryByText('API Gateway')).not.toBeInTheDocument();
+  });
+
   test('shows the API error message', async () => {
     api.listIncidents.mockRejectedValue(new Error('portal "main" not found'));
     render();
