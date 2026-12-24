@@ -8,11 +8,11 @@ import type {
 import { sreportalApiRef } from '../api';
 import { useLoad } from '../hooks/useLoad';
 import { usePortalContext } from '../hooks/usePortalContext';
-import { formatTime, orDash, plural, safeLink } from '../utils/format';
-import { DataTable } from './DataTable';
+import { formatTime, plural, safeLink } from '../utils/format';
+import { Cell, DataTable } from './DataTable';
 import { ErrorNotice } from './ErrorNotice';
 import { PageHeader } from './PageHeader';
-import { RefreshBar } from './RefreshBar';
+import { FilterBar } from './FilterBar';
 
 type ReleasesData = {
   /** Days that have releases, latest first. */
@@ -36,13 +36,13 @@ function ReleaseRow(props: { entry: ReleaseEntry }) {
   const href = safeLink(entry.link);
   return (
     <tr>
-      <td className="sreportal-wrap">{orDash(entry.version)}</td>
-      <td>{orDash(entry.type)}</td>
-      <td className="sreportal-wrap">{orDash(entry.origin)}</td>
-      <td className="sreportal-wrap">{orDash(entry.author)}</td>
-      <td>{orDash(formatTime(entry.date))}</td>
-      <td className="sreportal-wrap">
-        {href ? entry.message : orDash(entry.message)}
+      <Cell>{entry.version}</Cell>
+      <Cell>{entry.type}</Cell>
+      <Cell>{entry.origin}</Cell>
+      <Cell>{entry.author}</Cell>
+      <Cell>{formatTime(entry.date)}</Cell>
+      <Cell>
+        {entry.message}
         {href && (
           <Text as="div">
             <Link href={href} target="_blank" rel="noopener noreferrer">
@@ -50,7 +50,7 @@ function ReleaseRow(props: { entry: ReleaseEntry }) {
             </Link>
           </Text>
         )}
-      </td>
+      </Cell>
     </tr>
   );
 }
@@ -91,8 +91,7 @@ function ReleasesContent(props: { portal: string }) {
   const { data, error, refreshedAt, refresh } = useLoad(fetchReleases);
   const shownDay = data ? pickDay(data.days, selectedDay) : '';
   const dayReady = data !== undefined && data.day === shownDay;
-  const count =
-    dayReady && data ? plural(data.entries.length, 'release') : undefined;
+  const count = dayReady ? plural(data.entries.length, 'release') : undefined;
 
   return (
     <Flex direction="column" gap="4">
@@ -102,7 +101,7 @@ function ReleasesContent(props: { portal: string }) {
         refreshedAt={refreshedAt}
         onRefresh={refresh}
       />
-      <RefreshBar>
+      <FilterBar>
         {data && data.days.length > 0 && (
           <Select
             label="Day"
@@ -111,7 +110,7 @@ function ReleasesContent(props: { portal: string }) {
             onChange={key => setSelectedDay(String(key))}
           />
         )}
-      </RefreshBar>
+      </FilterBar>
       {error && <ErrorNotice error={error} />}
       {(data === undefined || !dayReady) && !error && <Progress />}
       {data && data.days.length === 0 && <Text>No releases</Text>}

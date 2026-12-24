@@ -5,7 +5,6 @@ import { selectDefaultPortal } from '@sreportal/plugin-sreportal-common';
 import { usePortals } from '../hooks/usePortals';
 import { portalPath } from '../routes';
 import { ErrorNotice } from './ErrorNotice';
-import { PageShell } from './PageShell';
 
 /**
  * `/sreportal`: redirects to the DNS page of the default portal, or explains
@@ -15,27 +14,15 @@ export function SreportalIndexPage() {
   const { portals, loading, error } = usePortals();
 
   if (loading) {
-    return (
-      <PageShell>
-        <Progress />
-      </PageShell>
-    );
+    return <Progress />;
   }
   const portal = selectDefaultPortal(portals);
   if (!portal) {
-    return (
-      <PageShell>
-        {error ? (
-          <ErrorNotice error={error} />
-        ) : (
-          <Alert status="info" title="No portals available" />
-        )}
-      </PageShell>
+    return error ? (
+      <ErrorNotice error={error} />
+    ) : (
+      <Alert status="info" title="No portals available" />
     );
   }
-  return (
-    <PageShell>
-      <Navigate to={portalPath(portal.name)} replace />
-    </PageShell>
-  );
+  return <Navigate to={portalPath(portal.name)} replace />;
 }

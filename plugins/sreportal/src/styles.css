@@ -4,41 +4,17 @@
   max-width: 1280px;
   margin-inline: auto;
   padding: 24px 16px;
-  --sreportal-border: color-mix(in srgb, currentColor 16%, transparent);
 }
 
 /*
- * @backstage/ui draws the visible corners on these internal elements. Check the
- * .bui-* names again when upgrading it.
+ * Square controls. @backstage/ui draws the corners of search fields and link
+ * buttons on these .bui-* elements: check the names again when upgrading it.
  */
-.sreportal-page :is(button, input, select, textarea, table),
+.sreportal-page button,
+.sreportal-page input,
 .sreportal-page .bui-SearchFieldInputWrapper,
-.sreportal-page .bui-ButtonLink,
-.sreportal-page .bui-SelectTrigger,
-.sreportal-page .bui-Button,
-.sreportal-table,
-.sreportal-table table {
+.sreportal-page .bui-ButtonLink {
   border-radius: 0;
-}
-
-.sreportal-page table,
-.sreportal-page th,
-.sreportal-page td,
-.sreportal-table,
-.sreportal-table table,
-.sreportal-table th,
-.sreportal-table td {
-  border-color: var(
-    --sreportal-border,
-    color-mix(in srgb, currentColor 16%, transparent)
-  );
-}
-
-.sreportal-page table tr,
-.sreportal-table tr,
-.sreportal-table th,
-.sreportal-table td {
-  line-height: 1.25;
 }
 
 .sreportal-mono {
@@ -49,7 +25,6 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  justify-content: space-between;
   gap: 8px 16px;
 }
 
@@ -76,16 +51,14 @@
 }
 
 .sreportal-table-scroll {
-  max-width: 100%;
   overflow-x: auto;
 }
 
-/*
- * .sreportal-table is the table itself, or a wrapper around a Backstage Table
- * on the network page.
- */
+/* A DataTable, or the wrapper of a Backstage Table on the network page. */
 .sreportal-table {
   width: 100%;
+  table-layout: fixed;
+  border-collapse: collapse;
 }
 
 /* Below this width the scroll container scrolls instead of squeezing cells. */
@@ -93,27 +66,14 @@
   min-width: 720px;
 }
 
-table.sreportal-table,
-.sreportal-table table {
-  width: 100%;
-  table-layout: fixed;
-  border-collapse: collapse;
-}
-
 .sreportal-table th,
-.sreportal-table td,
-.sreportal-table table th,
-.sreportal-table table td {
+.sreportal-table td {
   padding: 4px 8px;
+  line-height: 1.25;
   text-align: left;
   vertical-align: top;
-  border-bottom: 1px solid
-    var(--sreportal-border, color-mix(in srgb, currentColor 16%, transparent));
-}
-
-.sreportal-table .sreportal-wrap {
   overflow-wrap: anywhere;
-  word-break: break-word;
+  border-bottom: 1px solid color-mix(in srgb, currentColor 16%, transparent);
 }
 
 .sreportal-name {
@@ -125,6 +85,5 @@ table.sreportal-table,
 
 /* A badge moves to the next line whole, it never shrinks or breaks. */
 .sreportal-name .bui-Badge {
-  flex-shrink: 0;
   white-space: nowrap;
 }

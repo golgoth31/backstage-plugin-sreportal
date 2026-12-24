@@ -6,11 +6,12 @@ import { sreportalApiRef } from '../api';
 import { useDebounced } from '../hooks/useDebounced';
 import { useLoad } from '../hooks/useLoad';
 import { usePortalContext } from '../hooks/usePortalContext';
-import { NO_VALUE, orDash, plural } from '../utils/format';
-import { DataTable } from './DataTable';
+import { plural } from '../utils/format';
+import { groupByName } from '../utils/groupByName';
+import { Cell, DataTable } from './DataTable';
 import { ErrorNotice } from './ErrorNotice';
 import { PageHeader } from './PageHeader';
-import { RefreshBar } from './RefreshBar';
+import { FilterBar } from './FilterBar';
 
 /** Delay between the last keystroke in the search and the request. */
 const FILTER_DEBOUNCE_MS = 300;
@@ -32,16 +33,6 @@ const TAG_TYPE_OPTIONS = [
 type Filters = { search: string; tagType: string };
 
 const NO_FILTERS: Filters = { search: '', tagType: ALL_TAG_TYPES };
-
-/** Registry name to its images, registries sorted by name. */
-function groupByRegistry(images: Image[]): [string, Image[]][] {
-  const groups = new Map<string, Image[]>();
-  for (const image of images) {
-    const name = image.registry || UNKNOWN_REGISTRY;
-    groups.set(name, [...(groups.get(name) ?? []), image]);
-  }
-  return [...groups.entries()].sort(([a], [b]) => a.localeCompare(b));
-}
 
 function imageKey(image: Image): string {
   return `${image.registry}/${image.repository}:${image.tag}`;
@@ -65,24 +56,16 @@ function workloadKey(workload: WorkloadRef): string {
 
 function ImageRow(props: { image: Image }) {
   const { image } = props;
-  const mutated = image.originalImage && image.mutatedImage;
-  const hasDetails =
-    image.upgradeAvailable ||
-    mutated ||
-    image.latestError ||
-    image.workloads.length > 0;
   return (
     <tr>
-      <td className="sreportal-mono sreportal-wrap">
-        {`${image.repository}:${image.tag}`}
-      </td>
-      <td>{orDash(image.tagType)}</td>
-      <td>{orDash(image.changeType === 'none' ? '' : image.changeType)}</td>
-      <td className="sreportal-wrap">
+      <Cell mono>{`${image.repository}:${image.tag}`}</Cell>
+      <Cell>{image.tagType}</Cell>
+      <Cell>{image.changeType !== 'none' && image.changeType}</Cell>
+      <Cell>
         {image.upgradeAvailable && (
           <Text as="div">{`Upgrade available: ${image.latestVersion}`}</Text>
         )}
-        {mutated && (
+        {image.originalImage && image.mutatedImage && (
           <Text as="div" color="secondary">
             {`${image.originalImage} → ${image.mutatedImage}`}
           </Text>
@@ -97,8 +80,7 @@ function ImageRow(props: { image: Image }) {
             {describeWorkload(workload)}
           </Text>
         ))}
-        {!hasDetails && NO_VALUE}
-      </td>
+      </Cell>
     </tr>
   );
 }
@@ -131,7 +113,7 @@ function ImagesContent(props: { portal: string }) {
         refreshedAt={refreshedAt}
         onRefresh={refresh}
       />
-      <RefreshBar>
+      <FilterBar>
         <SearchField
           label="Search"
           value={filters.search}
@@ -143,11 +125,13 @@ function ImagesContent(props: { portal: string }) {
           value={filters.tagType}
           onChange={key => setFilters(f => ({ ...f, tagType: String(key) }))}
         />
-      </RefreshBar>
+      </FilterBar>
       {error && <ErrorNotice error={error} />}
       {images === undefined && !error && <Progress />}
       {images?.length === 0 && <Text>No images</Text>}
-      {groupByRegistry(images ?? []).map(([registry, items]) => (
+      {groupByName(images ?? [], image => [
+        image.registry || UNKNOWN_REGISTRY,
+      ]).map(([registry, items]) => (
         <section key={registry} aria-label={`Registry ${registry}`}>
           <Flex direction="column" gap="2">
             <Text as="h3" variant="title-small">

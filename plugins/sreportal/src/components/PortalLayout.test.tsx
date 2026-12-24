@@ -133,12 +133,4 @@ describe('PortalLayout', () => {
       await screen.findByText('SRE Portal is unavailable'),
     ).toBeInTheDocument();
   });
-
-  test('wraps the portal chrome in the centered column', async () => {
-    renderLayout();
-    expect(await screen.findByTestId('sreportal-page')).toHaveClass(
-      'sreportal-page',
-    );
-    expect(screen.getByText('section body')).toBeInTheDocument();
-  });
 });

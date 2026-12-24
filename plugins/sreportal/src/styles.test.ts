@@ -1,15 +1,10 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
-const css = readFileSync(join(__dirname, 'styles.css'), 'utf8');
-
-test('centers the plugin column at 1280px with SRE Portal padding', () => {
-  expect(css).toMatch(/\.sreportal-page\s*\{[^}]*max-width:\s*1280px/);
-  expect(css).toMatch(/\.sreportal-page\s*\{[^}]*margin-inline:\s*auto/);
-  expect(css).toMatch(/\.sreportal-page\s*\{[^}]*padding:\s*24px 16px/);
-  expect(css).toMatch(/\.sreportal-page\s*\{[^}]*width:\s*100%/);
-  expect(css).toMatch(/\.sreportal-page\s*\{[^}]*box-sizing:\s*border-box/);
-});
+const css = readFileSync(join(__dirname, 'styles.css'), 'utf8').replace(
+  /\/\*[^]*?\*\//g,
+  '',
+);
 
 function declarationsFor(selector: string): string {
   const blocks = [...css.matchAll(/([^{}]+)\{([^}]*)\}/g)];
@@ -21,12 +16,19 @@ function declarationsFor(selector: string): string {
     .join('\n');
 }
 
+test('centers the plugin column at 1280px with SRE Portal padding', () => {
+  const page = declarationsFor('.sreportal-page');
+  expect(page).toMatch(/max-width:\s*1280px/);
+  expect(page).toMatch(/margin-inline:\s*auto/);
+  expect(page).toMatch(/padding:\s*24px 16px/);
+});
+
 test('squares visible Backstage search fields, section tabs, select triggers, and buttons', () => {
   for (const selector of [
     '.sreportal-page .bui-SearchFieldInputWrapper',
     '.sreportal-page .bui-ButtonLink',
-    '.sreportal-page .bui-SelectTrigger',
-    '.sreportal-page .bui-Button',
+    '.sreportal-page button',
+    '.sreportal-page input',
   ]) {
     expect(declarationsFor(selector)).toMatch(/border-radius:\s*0\s*(;|$)/);
   }

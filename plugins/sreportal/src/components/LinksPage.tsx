@@ -7,42 +7,20 @@ import { useDebounced } from '../hooks/useDebounced';
 import { useLoad } from '../hooks/useLoad';
 import { usePortalContext } from '../hooks/usePortalContext';
 import { orDash, plural, safeLink } from '../utils/format';
-import { DataTable, GroupRow } from './DataTable';
+import { groupByName, UNGROUPED } from '../utils/groupByName';
+import { Cell, DataTable, GroupRow } from './DataTable';
 import { ErrorNotice } from './ErrorNotice';
 import { PageHeader } from './PageHeader';
-import { RefreshBar } from './RefreshBar';
+import { FilterBar } from './FilterBar';
 
 /** Delay between the last keystroke in a filter and the request. */
 const FILTER_DEBOUNCE_MS = 300;
 
-const UNGROUPED = 'Ungrouped';
+const COLUMNS = ['Status', 'FQDN', 'Record type', 'Target', 'Source'];
 
 type Filters = { search: string; source: string; namespace: string };
 
 const NO_FILTERS: Filters = { search: '', source: '', namespace: '' };
-
-/** Group name to its FQDNs, groups sorted by name with `Ungrouped` last. */
-export function groupFqdns(fqdns: Fqdn[]): [string, Fqdn[]][] {
-  const groups = new Map<string, Fqdn[]>();
-  for (const fqdn of fqdns) {
-    const names = fqdn.groups?.length ? fqdn.groups : [UNGROUPED];
-    for (const name of names) {
-      groups.set(name, [...(groups.get(name) ?? []), fqdn]);
-    }
-  }
-  return [...groups.entries()].sort(([a], [b]) => {
-    if (a === b) {
-      return 0;
-    }
-    if (a === UNGROUPED) {
-      return 1;
-    }
-    if (b === UNGROUPED) {
-      return -1;
-    }
-    return a.localeCompare(b);
-  });
-}
 
 function FqdnName(props: { fqdn: Fqdn }) {
   const { fqdn } = props;
@@ -84,7 +62,11 @@ function LinksContent(props: { portal: string }) {
   );
   const { data: fqdns, error, refreshedAt, refresh } = useLoad(fetchFqdns);
 
-  const groups = groupFqdns(fqdns ?? []);
+  const groups = groupByName(
+    fqdns ?? [],
+    fqdn => (fqdn.groups?.length ? fqdn.groups : [UNGROUPED]),
+    UNGROUPED,
+  );
 
   const count = fqdns && plural(fqdns.length, 'FQDN');
 
@@ -96,7 +78,7 @@ function LinksContent(props: { portal: string }) {
         refreshedAt={refreshedAt}
         onRefresh={refresh}
       />
-      <RefreshBar>
+      <FilterBar>
         <SearchField
           label="Search"
           value={filters.search}
@@ -112,38 +94,33 @@ function LinksContent(props: { portal: string }) {
           value={filters.namespace}
           onChange={namespace => setFilters(f => ({ ...f, namespace }))}
         />
-      </RefreshBar>
+      </FilterBar>
       {error && <ErrorNotice error={error} />}
       {fqdns === undefined && !error && <Progress />}
       {fqdns?.length === 0 && <Text>No DNS records</Text>}
       {groups.length > 0 && (
-        <DataTable
-          label="DNS records"
-          columns={['Status', 'FQDN', 'Record type', 'Target', 'Source']}
-        >
+        <DataTable label="DNS records" columns={COLUMNS}>
           {groups.map(([group, items]) => (
             <tbody key={group}>
-              <GroupRow title={group} as="h3" colSpan={5} />
+              <GroupRow title={group} as="h3" colSpan={COLUMNS.length} />
               {items.map(fqdn => {
                 const namespace = fqdn.originRef?.namespace;
                 return (
                   <tr key={`${fqdn.name}/${fqdn.recordType}`}>
-                    <td>{orDash(fqdn.syncStatus)}</td>
-                    <td className="sreportal-wrap">
+                    <Cell>{fqdn.syncStatus}</Cell>
+                    <Cell>
                       <FqdnName fqdn={fqdn} />
-                    </td>
-                    <td>{orDash(fqdn.recordType)}</td>
-                    <td className="sreportal-mono sreportal-wrap">
-                      {orDash(fqdn.targets.join(', '))}
-                    </td>
-                    <td className="sreportal-wrap">
+                    </Cell>
+                    <Cell>{fqdn.recordType}</Cell>
+                    <Cell mono>{fqdn.targets.join(', ')}</Cell>
+                    <Cell>
                       {orDash(fqdn.source)}
                       {namespace && (
                         <Text as="div" color="secondary">
                           {namespace}
                         </Text>
                       )}
-                    </td>
+                    </Cell>
                   </tr>
                 );
               })}

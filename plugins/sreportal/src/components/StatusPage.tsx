@@ -9,12 +9,13 @@ import type {
 import { sreportalApiRef } from '../api';
 import { useLoad, type LoadState } from '../hooks/useLoad';
 import { usePortalContext } from '../hooks/usePortalContext';
-import { formatTime, NO_VALUE, orDash, plural } from '../utils/format';
-import { DataTable, GroupRow } from './DataTable';
+import { formatTime, joinDetails, plural } from '../utils/format';
+import { groupByName, UNGROUPED } from '../utils/groupByName';
+import { Cell, DataTable, GroupRow } from './DataTable';
 import { ErrorNotice } from './ErrorNotice';
 import { PageHeader } from './PageHeader';
 
-const UNGROUPED = 'Ungrouped';
+const COMPONENT_COLUMNS = ['Name', 'Status', 'Description'];
 
 function isSettled<T>(load: LoadState<T>): boolean {
   return load.data !== undefined || load.error !== undefined;
@@ -37,27 +38,6 @@ function statusLabel(status: string): string {
   return status.replace(/_/g, ' ');
 }
 
-/** Group name to its components, groups sorted by name with `Ungrouped` last. */
-function groupComponents(components: Component[]): [string, Component[]][] {
-  const groups = new Map<string, Component[]>();
-  for (const component of components) {
-    const name = component.group || UNGROUPED;
-    groups.set(name, [...(groups.get(name) ?? []), component]);
-  }
-  return [...groups.entries()].sort(([a], [b]) => {
-    if (a === b) {
-      return 0;
-    }
-    if (a === UNGROUPED) {
-      return 1;
-    }
-    if (b === UNGROUPED) {
-      return -1;
-    }
-    return a.localeCompare(b);
-  });
-}
-
 function Section(props: {
   title: string;
   empty: string;
@@ -78,11 +58,9 @@ function ComponentRow(props: { component: Component }) {
   const { component } = props;
   return (
     <tr>
-      <td className="sreportal-wrap">
-        {component.displayName || component.name}
-      </td>
-      <td>{orDash(statusLabel(component.computedStatus))}</td>
-      <td className="sreportal-wrap">{orDash(component.description)}</td>
+      <Cell>{component.displayName || component.name}</Cell>
+      <Cell>{statusLabel(component.computedStatus)}</Cell>
+      <Cell>{component.description}</Cell>
     </tr>
   );
 }
@@ -90,15 +68,13 @@ function ComponentRow(props: { component: Component }) {
 function incidentDetails(incident: Incident): string {
   const started = formatTime(incident.startedAt);
   const resolved = formatTime(incident.resolvedAt);
-  return [
+  return joinDetails(
     incident.components.length > 0
       ? `Components: ${incident.components.join(', ')}`
       : undefined,
     started ? `Started ${started}` : undefined,
     resolved ? `Resolved ${resolved}` : undefined,
-  ]
-    .filter(Boolean)
-    .join(' · ');
+  );
 }
 
 function IncidentRow(props: { incident: Incident }) {
@@ -107,18 +83,17 @@ function IncidentRow(props: { incident: Incident }) {
   const details = incidentDetails(incident);
   return (
     <tr>
-      <td className="sreportal-wrap">{incident.title}</td>
-      <td>{orDash(incident.severity)}</td>
-      <td>{orDash(incident.currentPhase)}</td>
-      <td className="sreportal-wrap">
+      <Cell>{incident.title}</Cell>
+      <Cell>{incident.severity}</Cell>
+      <Cell>{incident.currentPhase}</Cell>
+      <Cell>
         {details && (
           <Text as="div" color="secondary">
             {details}
           </Text>
         )}
         {latest?.message && <Text as="div">{latest.message}</Text>}
-        {!details && !latest?.message && NO_VALUE}
-      </td>
+      </Cell>
     </tr>
   );
 }
@@ -126,15 +101,13 @@ function IncidentRow(props: { incident: Incident }) {
 function maintenanceDetails(maintenance: Maintenance): string {
   const start = formatTime(maintenance.scheduledStart);
   const end = formatTime(maintenance.scheduledEnd);
-  return [
+  return joinDetails(
     maintenance.components.length > 0
       ? `Components: ${maintenance.components.join(', ')}`
       : undefined,
     start ? `From ${start}` : undefined,
     end ? `Until ${end}` : undefined,
-  ]
-    .filter(Boolean)
-    .join(' · ');
+  );
 }
 
 function MaintenanceRow(props: { maintenance: Maintenance }) {
@@ -142,9 +115,9 @@ function MaintenanceRow(props: { maintenance: Maintenance }) {
   const details = maintenanceDetails(maintenance);
   return (
     <tr>
-      <td className="sreportal-wrap">{maintenance.title}</td>
-      <td>{orDash(statusLabel(maintenance.phase))}</td>
-      <td className="sreportal-wrap">
+      <Cell>{maintenance.title}</Cell>
+      <Cell>{statusLabel(maintenance.phase)}</Cell>
+      <Cell>
         {details && (
           <Text as="div" color="secondary">
             {details}
@@ -153,8 +126,7 @@ function MaintenanceRow(props: { maintenance: Maintenance }) {
         {maintenance.description && (
           <Text as="div">{maintenance.description}</Text>
         )}
-        {!details && !maintenance.description && NO_VALUE}
-      </td>
+      </Cell>
     </tr>
   );
 }
@@ -217,13 +189,18 @@ function StatusContent(props: { portal: string }) {
               empty="No components"
               isEmpty={components.data.length === 0}
             >
-              <DataTable
-                label="Components"
-                columns={['Name', 'Status', 'Description']}
-              >
-                {groupComponents(components.data).map(([group, items]) => (
+              <DataTable label="Components" columns={COMPONENT_COLUMNS}>
+                {groupByName(
+                  components.data,
+                  component => [component.group || UNGROUPED],
+                  UNGROUPED,
+                ).map(([group, items]) => (
                   <tbody key={group}>
-                    <GroupRow title={group} as="h4" colSpan={3} />
+                    <GroupRow
+                      title={group}
+                      as="h4"
+                      colSpan={COMPONENT_COLUMNS.length}
+                    />
                     {items.map(component => (
                       <ComponentRow
                         key={component.name}

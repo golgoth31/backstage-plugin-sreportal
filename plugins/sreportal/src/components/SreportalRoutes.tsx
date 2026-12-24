@@ -9,6 +9,7 @@ import { FeatureGate } from './FeatureGate';
 import { ImagesPage } from './ImagesPage';
 import { LinksPage } from './LinksPage';
 import { NetworkFlowsPage } from './NetworkFlowsPage';
+import { PageShell } from './PageShell';
 import { PlaceholderPage } from './PlaceholderPage';
 import { PortalLayout } from './PortalLayout';
 import { ReleasesPage } from './ReleasesPage';
@@ -34,29 +35,31 @@ const SECTION_PAGES: Partial<Record<string, ReactElement>> = {
 export function SreportalRoutes() {
   return (
     <ReactRouterV6PageRouter>
-      <Routes>
-        <Route index element={<SreportalIndexPage />} />
-        <Route path=":portalName" element={<PortalLayout />}>
-          <Route index element={<Navigate to={DEFAULT_SECTION} replace />} />
-          {PORTAL_SECTIONS.map(section => (
+      <PageShell>
+        <Routes>
+          <Route index element={<SreportalIndexPage />} />
+          <Route path=":portalName" element={<PortalLayout />}>
+            <Route index element={<Navigate to={DEFAULT_SECTION} replace />} />
+            {PORTAL_SECTIONS.map(section => (
+              <Route
+                key={section.path}
+                path={section.path}
+                element={
+                  <FeatureGate section={section}>
+                    {SECTION_PAGES[section.path] ?? (
+                      <PlaceholderPage title={section.label} />
+                    )}
+                  </FeatureGate>
+                }
+              />
+            ))}
             <Route
-              key={section.path}
-              path={section.path}
-              element={
-                <FeatureGate section={section}>
-                  {SECTION_PAGES[section.path] ?? (
-                    <PlaceholderPage title={section.label} />
-                  )}
-                </FeatureGate>
-              }
+              path="*"
+              element={<Alert status="warning" title="Page not found" />}
             />
-          ))}
-          <Route
-            path="*"
-            element={<Alert status="warning" title="Page not found" />}
-          />
-        </Route>
-      </Routes>
+          </Route>
+        </Routes>
+      </PageShell>
     </ReactRouterV6PageRouter>
   );
 }

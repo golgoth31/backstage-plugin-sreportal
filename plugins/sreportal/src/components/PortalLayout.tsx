@@ -5,7 +5,6 @@ import { isFeatureEnabled } from '@sreportal/plugin-sreportal-common';
 import { usePortals } from '../hooks/usePortals';
 import { BASE_PATH, PORTAL_SECTIONS, portalPath } from '../routes';
 import { ErrorNotice } from './ErrorNotice';
-import { PageShell } from './PageShell';
 import { PortalPicker } from './PortalPicker';
 
 /** The section segment of `/sreportal/<portal>/<section>`, empty when absent. */
@@ -27,22 +26,14 @@ export function PortalLayout() {
   const { portals, loading, error } = usePortals();
 
   if (loading) {
-    return (
-      <PageShell>
-        <Progress />
-      </PageShell>
-    );
+    return <Progress />;
   }
   const portal = portals.find(p => p.name === portalName);
   if (!portal) {
-    return (
-      <PageShell>
-        {error ? (
-          <ErrorNotice error={error} />
-        ) : (
-          <Alert status="warning" title={`Portal "${portalName}" not found`} />
-        )}
-      </PageShell>
+    return error ? (
+      <ErrorNotice error={error} />
+    ) : (
+      <Alert status="warning" title={`Portal "${portalName}" not found`} />
     );
   }
 
@@ -53,41 +44,39 @@ export function PortalLayout() {
   const syncError = portal.remoteSync?.lastSyncError;
 
   return (
-    <PageShell>
-      <Flex direction="column" gap="4">
-        {error && <ErrorNotice error={error} />}
-        <Flex align="end" gap="3">
-          <PortalPicker
-            portals={portals}
-            selected={portal.name}
-            section={section}
-          />
-          {portal.remote && <Badge>Remote</Badge>}
-          {!portal.ready && <Badge>Not ready</Badge>}
-        </Flex>
-        {syncError && (
-          <Alert
-            status="warning"
-            title="Remote sync error"
-            description={syncError}
-          />
-        )}
-        <nav aria-label="SRE Portal sections">
-          <Flex gap="2">
-            {sections.map(s => (
-              <ButtonLink
-                key={s.path}
-                href={portalPath(portal.name, s.path)}
-                variant={s.path === section ? 'primary' : 'tertiary'}
-                aria-current={s.path === section ? 'page' : undefined}
-              >
-                {s.label}
-              </ButtonLink>
-            ))}
-          </Flex>
-        </nav>
-        <Outlet context={{ portal }} />
+    <Flex direction="column" gap="4">
+      {error && <ErrorNotice error={error} />}
+      <Flex align="end" gap="3">
+        <PortalPicker
+          portals={portals}
+          selected={portal.name}
+          section={section}
+        />
+        {portal.remote && <Badge>Remote</Badge>}
+        {!portal.ready && <Badge>Not ready</Badge>}
       </Flex>
-    </PageShell>
+      {syncError && (
+        <Alert
+          status="warning"
+          title="Remote sync error"
+          description={syncError}
+        />
+      )}
+      <nav aria-label="SRE Portal sections">
+        <Flex gap="2">
+          {sections.map(s => (
+            <ButtonLink
+              key={s.path}
+              href={portalPath(portal.name, s.path)}
+              variant={s.path === section ? 'primary' : 'tertiary'}
+              aria-current={s.path === section ? 'page' : undefined}
+            >
+              {s.label}
+            </ButtonLink>
+          ))}
+        </Flex>
+      </nav>
+      <Outlet context={{ portal }} />
+    </Flex>
   );
 }

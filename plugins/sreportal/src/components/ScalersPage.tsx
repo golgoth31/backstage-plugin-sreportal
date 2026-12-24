@@ -14,11 +14,11 @@ import { sreportalApiRef } from '../api';
 import { useDebounced } from '../hooks/useDebounced';
 import { useLoad } from '../hooks/useLoad';
 import { usePortalContext } from '../hooks/usePortalContext';
-import { formatTime, orDash, plural } from '../utils/format';
-import { DataTable } from './DataTable';
+import { formatTime, plural } from '../utils/format';
+import { Cell, DataTable } from './DataTable';
 import { ErrorNotice } from './ErrorNotice';
 import { PageHeader } from './PageHeader';
-import { RefreshBar } from './RefreshBar';
+import { FilterBar } from './FilterBar';
 
 /** Delay between the last keystroke in the search and the request. */
 const FILTER_DEBOUNCE_MS = 300;
@@ -67,7 +67,7 @@ function ScalerRow(props: { scaler: Scaler }) {
   const { scaler } = props;
   return (
     <tr>
-      <td className="sreportal-wrap">
+      <Cell>
         <div className="sreportal-name">
           <Text weight="bold">{scaler.name}</Text>
           {scaler.failing && <Badge>Failing</Badge>}
@@ -87,11 +87,11 @@ function ScalerRow(props: { scaler: Scaler }) {
             description={scaler.scheduleError}
           />
         )}
-      </td>
-      <td>{orDash(scaler.kind)}</td>
-      <td>{orDash(scaler.periodType)}</td>
-      <td>{readyLabel(scaler.ready)}</td>
-      <td className="sreportal-wrap">{nextChangeLabel(scaler)}</td>
+      </Cell>
+      <Cell>{scaler.kind}</Cell>
+      <Cell>{scaler.periodType}</Cell>
+      <Cell>{readyLabel(scaler.ready)}</Cell>
+      <Cell>{nextChangeLabel(scaler)}</Cell>
     </tr>
   );
 }
@@ -122,7 +122,7 @@ function ScalersContent(props: { portal: string }) {
         refreshedAt={refreshedAt}
         onRefresh={refresh}
       />
-      <RefreshBar>
+      <FilterBar>
         <SearchField
           label="Search"
           value={filters.search}
@@ -140,7 +140,7 @@ function ScalersContent(props: { portal: string }) {
         >
           Failing only
         </Checkbox>
-      </RefreshBar>
+      </FilterBar>
       {error && <ErrorNotice error={error} />}
       {list === undefined && !error && <Progress />}
       {list?.syncError && (

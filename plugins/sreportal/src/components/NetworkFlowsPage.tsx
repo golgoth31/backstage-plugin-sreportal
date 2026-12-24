@@ -19,7 +19,7 @@ import { usePortalContext } from '../hooks/usePortalContext';
 import { plural } from '../utils/format';
 import { ErrorNotice } from './ErrorNotice';
 import { PageHeader } from './PageHeader';
-import { RefreshBar } from './RefreshBar';
+import { FilterBar } from './FilterBar';
 
 /** Delay between the last keystroke in the search and the request. */
 const FILTER_DEBOUNCE_MS = 300;
@@ -100,9 +100,9 @@ function NetworkFlowsContent(props: { portal: string }) {
         refreshedAt={refreshedAt}
         onRefresh={refresh}
       />
-      <RefreshBar>
+      <FilterBar>
         <SearchField label="Search" value={search} onChange={setSearch} />
-      </RefreshBar>
+      </FilterBar>
       {error && <ErrorNotice error={error} />}
       {graph === undefined && !error && <Progress />}
       {graph && rows.length === 0 && <Text>No network flows</Text>}

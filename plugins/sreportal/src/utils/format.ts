@@ -6,9 +6,14 @@ export function plural(count: number, noun: string): string {
 /** What a table cell without a value shows. */
 export const NO_VALUE = '—';
 
-/** What a table cell shows: the value, or a dash when there is none. */
+/** The value, or a dash when there is none. */
 export function orDash(value: string | undefined): string {
   return value || NO_VALUE;
+}
+
+/** The non-empty `parts` on one line. */
+export function joinDetails(...parts: Array<string | undefined>): string {
+  return parts.filter(Boolean).join(' · ');
 }
 
 /**

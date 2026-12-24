@@ -1,5 +1,6 @@
-import type { JSX, ReactNode } from 'react';
+import { Children, type JSX, type ReactNode } from 'react';
 import { Text } from '@backstage/ui';
+import { NO_VALUE } from '../utils/format';
 
 /**
  * Dense table with column headers. `children` are its `<tbody>` elements. It
@@ -26,6 +27,21 @@ export function DataTable(props: {
         {children}
       </table>
     </div>
+  );
+}
+
+/** Cell of a data row. It shows a dash when it has nothing to show. */
+export function Cell(props: {
+  /** Monospace, for targets and image references. */
+  mono?: boolean;
+  children?: ReactNode;
+}): JSX.Element {
+  const { mono, children } = props;
+  const isEmpty = Children.toArray(children).every(child => child === '');
+  return (
+    <td className={mono ? 'sreportal-mono' : undefined}>
+      {isEmpty ? NO_VALUE : children}
+    </td>
   );
 }
 

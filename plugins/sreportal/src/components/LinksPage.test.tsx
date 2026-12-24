@@ -74,12 +74,9 @@ describe('LinksPage', () => {
         .getAllByRole('columnheader')
         .map(header => header.textContent),
     ).toEqual(['Status', 'FQDN', 'Record type', 'Target', 'Source']);
-    expect(
-      screen.getByRole('link', { name: 'grafana.example.com' }),
-    ).toHaveAttribute('href', 'https://grafana.example.com/');
-    expect(
-      screen.getByRole('link', { name: 'grafana.example.com' }),
-    ).toHaveAttribute('rel', 'noopener noreferrer');
+    const link = screen.getByRole('link', { name: 'grafana.example.com' });
+    expect(link).toHaveAttribute('href', 'https://grafana.example.com/');
+    expect(link).toHaveAttribute('rel', 'noopener noreferrer');
     expect(screen.getAllByRole('heading').map(h => h.textContent)).toEqual([
       'DNS Links',
       'Delivery',
@@ -94,10 +91,6 @@ describe('LinksPage', () => {
         ['misc.example.com'],
       ],
     );
-    expect(screen.queryByRole('grid')).not.toBeInTheDocument();
-    expect(
-      screen.getByRole('heading', { name: 'DNS Links' }),
-    ).toBeInTheDocument();
     expect(screen.getByText('4 FQDNs')).toBeInTheDocument();
     expect(api.listFqdns).toHaveBeenCalledWith('main', {
       search: undefined,

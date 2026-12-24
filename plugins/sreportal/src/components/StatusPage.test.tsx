@@ -97,14 +97,12 @@ describe('StatusPage', () => {
   test('lists a degraded component under its group', async () => {
     api.listComponents.mockResolvedValue([makeComponent()]);
     render();
-    expect(await screen.findByText('API Gateway')).toBeInTheDocument();
     const components = await screen.findByRole('table', { name: 'Components' });
     expect(rowTexts(components)).toEqual([['API Gateway', 'degraded', '—']]);
     expect(
       screen.getByRole('heading', { name: 'System status' }),
     ).toBeInTheDocument();
     expect(screen.getByText('1 component')).toBeInTheDocument();
-    expect(screen.getByText('degraded')).toBeInTheDocument();
     expect(screen.getByText('Infrastructure')).toBeInTheDocument();
     expect(api.listComponents).toHaveBeenCalledWith('main');
     expect(api.listIncidents).toHaveBeenCalledWith('main');
@@ -131,7 +129,6 @@ describe('StatusPage', () => {
   test('lists incidents with severity, phase and latest update', async () => {
     api.listIncidents.mockResolvedValue([makeIncident()]);
     render();
-    expect(await screen.findByText('Elevated latency')).toBeInTheDocument();
     const incidents = await screen.findByRole('table', { name: 'Incidents' });
     expect(rowTexts(incidents)).toEqual([
       [
@@ -141,13 +138,11 @@ describe('StatusPage', () => {
         expect.stringContaining('Looking into slow responses'),
       ],
     ]);
-    expect(screen.getByText('Looking into slow responses')).toBeInTheDocument();
   });
 
   test('lists maintenances with phase and affected components', async () => {
     api.listMaintenances.mockResolvedValue([makeMaintenance()]);
     render();
-    expect(await screen.findByText('Database upgrade')).toBeInTheDocument();
     const maintenances = await screen.findByRole('table', {
       name: 'Maintenances',
     });
@@ -158,7 +153,6 @@ describe('StatusPage', () => {
         expect.stringContaining('Upgrading PostgreSQL'),
       ],
     ]);
-    expect(screen.getByText('Upgrading PostgreSQL')).toBeInTheDocument();
     expect(screen.getByText(/Components: api-gateway/)).toBeInTheDocument();
   });
 
