@@ -40,6 +40,28 @@ describe('plugin', () => {
     }
   });
 
+  test('data routes require credentials and map transport errors to 502', async () => {
+    const { server } = await startTestBackend({
+      features: [
+        sreportalPlugin,
+        mockServices.rootConfig.factory({
+          data: { sreportal: { baseUrl: 'http://127.0.0.1:1' } },
+        }),
+      ],
+    });
+
+    const anonymous = await request(server)
+      .get('/api/sreportal/portals')
+      .set('Authorization', mockCredentials.none.header());
+    expect(anonymous.status).toBe(401);
+
+    const authed = await request(server)
+      .get('/api/sreportal/portals')
+      .set('Authorization', mockCredentials.user.header());
+    expect(authed.status).toBe(502);
+    expect(authed.body).toEqual({ error: 'SRE Portal is unavailable' });
+  });
+
   test('todo scaffold routes are gone', async () => {
     const { server } = await startTestBackend({
       features: [
