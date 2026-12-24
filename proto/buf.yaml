@@ -4,6 +4,10 @@ modules:
 lint:
   use:
     - STANDARD
+  ignore_only:
+    # Vendored from the SRE Portal operator; AddRelease takes ReleaseEntry directly.
+    RPC_REQUEST_STANDARD_NAME:
+      - sreportal/v1/release.proto
 breaking:
   use:
     - FILE
