@@ -2,7 +2,6 @@ import { Code, ConnectError, createClient } from '@connectrpc/connect';
 import type { Client, Transport } from '@connectrpc/connect';
 import type { HealthStatus } from '@sreportal/plugin-sreportal-common';
 import express from 'express';
-import Router from 'express-promise-router';
 import { createSreportalTransport } from './client';
 import type { SreportalConfig } from './config';
 import { AlertmanagerService } from './gen/sreportal/v1/alertmanager_pb';
@@ -167,7 +166,7 @@ export async function createRouter({
   /** Overrides the clients built from `config`, used by tests. */
   clients?: SreportalClients;
 }): Promise<express.Router> {
-  const router = Router();
+  const router = express.Router();
 
   /**
    * Calls the RPC, then answers 200 with the mapped result. Only the RPC is
