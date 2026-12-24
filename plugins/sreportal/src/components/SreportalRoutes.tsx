@@ -5,9 +5,13 @@ import { Navigate, Route, Routes } from 'react-router-dom';
 import { DEFAULT_SECTION, PORTAL_SECTIONS } from '../routes';
 import { AlertsPage } from './AlertsPage';
 import { FeatureGate } from './FeatureGate';
+import { ImagesPage } from './ImagesPage';
 import { LinksPage } from './LinksPage';
+import { NetworkFlowsPage } from './NetworkFlowsPage';
 import { PlaceholderPage } from './PlaceholderPage';
 import { PortalLayout } from './PortalLayout';
+import { ReleasesPage } from './ReleasesPage';
+import { ScalersPage } from './ScalersPage';
 import { SreportalIndexPage } from './SreportalIndexPage';
 import { StatusPage } from './StatusPage';
 
@@ -19,6 +23,10 @@ const SECTION_PAGES: Partial<Record<string, ReactElement>> = {
   links: <LinksPage />,
   alerts: <AlertsPage />,
   status: <StatusPage />,
+  releases: <ReleasesPage />,
+  images: <ImagesPage />,
+  netpol: <NetworkFlowsPage />,
+  scalers: <ScalersPage />,
 };
 
 /** Routes of the plugin page, relative to `/sreportal`. */
