@@ -52,12 +52,12 @@ The plugin is generic. Any Backstage app installs it and points it at an SRE Por
 
 ## 6. Approaches
 
-| Approach | What it does | Why it lost or won |
-|---|---|---|
-| Frontend only, browser calls SRE Portal | Plugin pages fetch SRE Portal from the user's browser. | Needs CORS, exposes the API to the browser, and cannot attach a backend-held credential. |
-| Backstage proxy only | `app-config.yaml` forwards `/api/proxy/sreportal` to SRE Portal. | Weak fit for Connect/gRPC-Web, no place for protocol translation or portal feature gating. |
-| iframe of the SRE Portal UI | Backstage shows the existing dashboard in a frame. | Outside the plugin model: theme, routing, and Backstage auth stay separate. |
-| **Frontend + backend + common** | Backend speaks Connect to SRE Portal and serves JSON to the frontend plugin. | **Chosen.** Matches Backstage's recommended path for an existing API, keeps CORS and credentials on the server, and stays installable in any Backstage app. |
+| Approach                                | What it does                                                                 | Why it lost or won                                                                                                                                          |
+| --------------------------------------- | ---------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Frontend only, browser calls SRE Portal | Plugin pages fetch SRE Portal from the user's browser.                       | Needs CORS, exposes the API to the browser, and cannot attach a backend-held credential.                                                                    |
+| Backstage proxy only                    | `app-config.yaml` forwards `/api/proxy/sreportal` to SRE Portal.             | Weak fit for Connect/gRPC-Web, no place for protocol translation or portal feature gating.                                                                  |
+| iframe of the SRE Portal UI             | Backstage shows the existing dashboard in a frame.                           | Outside the plugin model: theme, routing, and Backstage auth stay separate.                                                                                 |
+| **Frontend + backend + common**         | Backend speaks Connect to SRE Portal and serves JSON to the frontend plugin. | **Chosen.** Matches Backstage's recommended path for an existing API, keeps CORS and credentials on the server, and stays installable in any Backstage app. |
 
 ## 7. Repository and packages
 
@@ -65,26 +65,26 @@ The plugin lives in a new repository `backstage-plugin-sreportal`, separate from
 
 Builder call: npm scope `@sreportal`, repository name `backstage-plugin-sreportal`.
 
-| Package | Role | `backstage.role` |
-|---|---|---|
-| `@sreportal/plugin-sreportal` | Frontend plugin, pages, portal picker | `frontend-plugin` |
-| `@sreportal/plugin-sreportal-backend` | HTTP API under `/api/sreportal`, Connect client | `backend-plugin` |
-| `@sreportal/plugin-sreportal-common` | Shared TypeScript types and config keys | `common-library` |
+| Package                               | Role                                            | `backstage.role`  |
+| ------------------------------------- | ----------------------------------------------- | ----------------- |
+| `@sreportal/plugin-sreportal`         | Frontend plugin, pages, portal picker           | `frontend-plugin` |
+| `@sreportal/plugin-sreportal-backend` | HTTP API under `/api/sreportal`, Connect client | `backend-plugin`  |
+| `@sreportal/plugin-sreportal-common`  | Shared TypeScript types and config keys         | `common-library`  |
 
 Plugin id: `sreportal`.
 
 Frontend routes:
 
-| Path | Page |
-|---|---|
-| `/sreportal` | Redirect to the default portal DNS page |
-| `/sreportal/:portalName/links` | DNS / bookmarks |
-| `/sreportal/:portalName/alerts` | Alerts |
-| `/sreportal/:portalName/status` | Components, incidents, maintenances |
-| `/sreportal/:portalName/releases` | Releases |
-| `/sreportal/:portalName/images` | Image inventory |
-| `/sreportal/:portalName/netpol` | Network flows |
-| `/sreportal/:portalName/scalers` | Scalers |
+| Path                              | Page                                    |
+| --------------------------------- | --------------------------------------- |
+| `/sreportal`                      | Redirect to the default portal DNS page |
+| `/sreportal/:portalName/links`    | DNS / bookmarks                         |
+| `/sreportal/:portalName/alerts`   | Alerts                                  |
+| `/sreportal/:portalName/status`   | Components, incidents, maintenances     |
+| `/sreportal/:portalName/releases` | Releases                                |
+| `/sreportal/:portalName/images`   | Image inventory                         |
+| `/sreportal/:portalName/netpol`   | Network flows                           |
+| `/sreportal/:portalName/scalers`  | Scalers                                 |
 
 The sidebar entry is **SRE Portal**. Sub-navigation follows the selected portal's enabled features.
 
@@ -98,11 +98,11 @@ sreportal:
   apiKey: ${SREPORTAL_API_KEY}
 ```
 
-| Key | Visibility | Meaning |
-|---|---|---|
-| `sreportal.baseUrl` | backend | SRE Portal origin, no trailing slash required |
-| `sreportal.token` | secret | Sent as `Authorization: Bearer …` on Connect calls when set |
-| `sreportal.apiKey` | secret | Sent as `X-API-Key` when set |
+| Key                 | Visibility | Meaning                                                     |
+| ------------------- | ---------- | ----------------------------------------------------------- |
+| `sreportal.baseUrl` | backend    | SRE Portal origin, no trailing slash required               |
+| `sreportal.token`   | secret     | Sent as `Authorization: Bearer …` on Connect calls when set |
+| `sreportal.apiKey`  | secret     | Sent as `X-API-Key` when set                                |
 
 If both `token` and `apiKey` are set, the backend sends both. Missing `baseUrl` fails plugin backend startup.
 
@@ -112,20 +112,20 @@ The frontend does not receive `baseUrl` or secrets. It only knows `/api/sreporta
 
 The backend plugin registers `pluginId: sreportal` and mounts JSON routes. Every route requires Backstage user or service credentials (Backstage default). The backend translates each call to the matching SRE Portal Connect RPC and returns JSON shaped for the UI.
 
-| Plugin route | SRE Portal RPC |
-|---|---|
-| `GET /api/sreportal/portals` | `PortalService.ListPortals` |
-| `GET /api/sreportal/portals/:portal/fqdns` | `DNSService.ListFQDNs` |
-| `GET /api/sreportal/portals/:portal/alerts` | `AlertmanagerService.ListAlerts` |
-| `GET /api/sreportal/portals/:portal/components` | `StatusService.ListComponents` |
-| `GET /api/sreportal/portals/:portal/maintenances` | `StatusService.ListMaintenances` |
-| `GET /api/sreportal/portals/:portal/incidents` | `StatusService.ListIncidents` |
-| `GET /api/sreportal/portals/:portal/releases/days` | `ReleaseService.ListReleaseDays` |
-| `GET /api/sreportal/portals/:portal/releases` | `ReleaseService.ListReleases` |
-| `GET /api/sreportal/portals/:portal/images` | `ImageService.ListImages` |
+| Plugin route                                       | SRE Portal RPC                             |
+| -------------------------------------------------- | ------------------------------------------ |
+| `GET /api/sreportal/portals`                       | `PortalService.ListPortals`                |
+| `GET /api/sreportal/portals/:portal/fqdns`         | `DNSService.ListFQDNs`                     |
+| `GET /api/sreportal/portals/:portal/alerts`        | `AlertmanagerService.ListAlerts`           |
+| `GET /api/sreportal/portals/:portal/components`    | `StatusService.ListComponents`             |
+| `GET /api/sreportal/portals/:portal/maintenances`  | `StatusService.ListMaintenances`           |
+| `GET /api/sreportal/portals/:portal/incidents`     | `StatusService.ListIncidents`              |
+| `GET /api/sreportal/portals/:portal/releases/days` | `ReleaseService.ListReleaseDays`           |
+| `GET /api/sreportal/portals/:portal/releases`      | `ReleaseService.ListReleases`              |
+| `GET /api/sreportal/portals/:portal/images`        | `ImageService.ListImages`                  |
 | `GET /api/sreportal/portals/:portal/network-flows` | `NetworkPolicyService.ListNetworkPolicies` |
-| `GET /api/sreportal/portals/:portal/scalers` | `ScalerService.ListScalers` |
-| `GET /api/sreportal/health` | SRE Portal `GET /api/health` |
+| `GET /api/sreportal/portals/:portal/scalers`       | `ScalerService.ListScalers`                |
+| `GET /api/sreportal/health`                        | SRE Portal `GET /api/health`               |
 
 Query parameters mirror the existing RPC filters (`search`, `namespace`, `source`, `state`, `kind`, `failing_only`, `day`, and the rest of each request message). The `:portal` path segment is sent as the RPC `portal` field.
 

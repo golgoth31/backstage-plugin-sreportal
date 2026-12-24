@@ -97,6 +97,9 @@ app:
 organization:
   name: My Company
 
+sreportal:
+  baseUrl: http://127.0.0.1:8090
+
 backend:
   # Used for enabling authentication, secret is shared by all backend plugins
   # See https://backstage.io/docs/auth/service-to-service-auth for
