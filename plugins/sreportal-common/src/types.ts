@@ -391,14 +391,13 @@ export type ScalerList = {
 };
 
 /**
- * Result of the plugin health route: plugin status plus the outcome of the
- * SRE Portal `GET /api/health` call.
+ * Response of the plugin health route `GET /api/sreportal/health`: the plugin
+ * status plus the outcome of the SRE Portal `GET /api/health` call.
  *
  * @public
  */
 export type HealthStatus = {
-  /** `ok` when SRE Portal answered healthy, `degraded` when it answered unhealthy, `unavailable` when unreachable. */
-  status: 'ok' | 'degraded' | 'unavailable';
-  /** Error message when SRE Portal could not be reached or reported unhealthy. */
-  error?: string;
+  plugin: 'ok';
+  /** `ok` when SRE Portal answered healthy, `unavailable` otherwise. */
+  sreportal: 'ok' | 'unavailable';
 };
