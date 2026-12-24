@@ -1,14 +1,6 @@
 import { useCallback, useState } from 'react';
 import { Progress, useApi } from '@backstage/frontend-plugin-api';
-import {
-  Badge,
-  Card,
-  CardBody,
-  Flex,
-  SearchField,
-  Select,
-  Text,
-} from '@backstage/ui';
+import { Flex, SearchField, Select, Text } from '@backstage/ui';
 import type { Image, WorkloadRef } from '@sreportal/plugin-sreportal-common';
 import { sreportalApiRef } from '../api';
 import { useDebounced } from '../hooks/useDebounced';
@@ -69,38 +61,36 @@ function workloadKey(workload: WorkloadRef): string {
   ].join('/');
 }
 
-function ImageItem(props: { image: Image }) {
+function ImageRow(props: { image: Image }) {
   const { image } = props;
   return (
-    <Card>
-      <CardBody>
-        <Flex direction="column" gap="1">
-          <Flex align="center" gap="2">
-            <Text weight="bold">{`${image.repository}:${image.tag}`}</Text>
-            {image.tagType && <Badge>{image.tagType}</Badge>}
-            {image.changeType !== 'none' && <Badge>{image.changeType}</Badge>}
-          </Flex>
-          {image.upgradeAvailable && (
-            <Text>{`Upgrade available: ${image.latestVersion}`}</Text>
-          )}
-          {image.originalImage && image.mutatedImage && (
-            <Text color="secondary">
-              {`${image.originalImage} → ${image.mutatedImage}`}
-            </Text>
-          )}
-          {image.latestError && (
-            <Text color="secondary">
-              {`Version lookup failed: ${image.latestError}`}
-            </Text>
-          )}
-          {image.workloads.map(workload => (
-            <Text key={workloadKey(workload)} color="secondary">
-              {describeWorkload(workload)}
-            </Text>
-          ))}
-        </Flex>
-      </CardBody>
-    </Card>
+    <tr>
+      <td className="sreportal-mono sreportal-wrap">
+        {`${image.repository}:${image.tag}`}
+      </td>
+      <td>{image.tagType}</td>
+      <td>{image.changeType !== 'none' ? image.changeType : ''}</td>
+      <td className="sreportal-wrap">
+        {image.upgradeAvailable && (
+          <Text as="div">{`Upgrade available: ${image.latestVersion}`}</Text>
+        )}
+        {image.originalImage && image.mutatedImage && (
+          <Text as="div" color="secondary">
+            {`${image.originalImage} → ${image.mutatedImage}`}
+          </Text>
+        )}
+        {image.latestError && (
+          <Text as="div" color="secondary">
+            {`Version lookup failed: ${image.latestError}`}
+          </Text>
+        )}
+        {image.workloads.map(workload => (
+          <Text key={workloadKey(workload)} as="div" color="secondary">
+            {describeWorkload(workload)}
+          </Text>
+        ))}
+      </td>
+    </tr>
   );
 }
 
@@ -157,9 +147,24 @@ function ImagesContent(props: { portal: string }) {
             <Text as="h3" variant="title-small">
               {registry}
             </Text>
-            {items.map(image => (
-              <ImageItem key={imageKey(image)} image={image} />
-            ))}
+            <table
+              className="sreportal-table"
+              aria-label={`Images for ${registry}`}
+            >
+              <thead>
+                <tr>
+                  <th>Image</th>
+                  <th>Tag type</th>
+                  <th>Change</th>
+                  <th>Details</th>
+                </tr>
+              </thead>
+              <tbody>
+                {items.map(image => (
+                  <ImageRow key={imageKey(image)} image={image} />
+                ))}
+              </tbody>
+            </table>
           </Flex>
         </section>
       ))}

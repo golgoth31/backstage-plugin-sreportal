@@ -81,6 +81,9 @@ describe('ImagesPage', () => {
     const docker = screen.getByRole('region', { name: 'Registry docker.io' });
     const ghcr = screen.getByRole('region', { name: 'Registry ghcr.io' });
     expect(
+      within(ghcr).getByRole('table', { name: 'Images for ghcr.io' }),
+    ).toBeInTheDocument();
+    expect(
       within(docker).getByText('library/redis:1.43.0'),
     ).toBeInTheDocument();
     expect(
@@ -98,13 +101,15 @@ describe('ImagesPage', () => {
       list([makeImage({ upgradeAvailable: true, latestVersion: '1.44.0' })]),
     );
     render();
-    const [image] = await screen.findAllByRole('article');
-    expect(within(image).getByText('semver')).toBeInTheDocument();
+    const table = await screen.findByRole('table', {
+      name: 'Images for ghcr.io',
+    });
+    expect(within(table).getByText('semver')).toBeInTheDocument();
     expect(
-      within(image).getByText('Upgrade available: 1.44.0'),
+      within(table).getByText('Upgrade available: 1.44.0'),
     ).toBeInTheDocument();
     expect(
-      within(image).getByText('Deployment sreportal/sreportal (manager)'),
+      within(table).getByText('Deployment sreportal/sreportal (manager)'),
     ).toBeInTheDocument();
   });
 

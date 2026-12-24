@@ -1,6 +1,6 @@
 import { useCallback, useState } from 'react';
 import { Progress, useApi } from '@backstage/frontend-plugin-api';
-import { Badge, Card, CardBody, Flex, Link, Select, Text } from '@backstage/ui';
+import { Flex, Link, Select, Text } from '@backstage/ui';
 import type {
   ReleaseEntry,
   ReleaseList,
@@ -30,30 +30,27 @@ function pickDay(days: string[], selected: string | undefined): string {
   return days[0] ?? '';
 }
 
-function ReleaseItem(props: { entry: ReleaseEntry }) {
+function ReleaseRow(props: { entry: ReleaseEntry }) {
   const { entry } = props;
   const href = safeLink(entry.link);
-  const details = [entry.origin, entry.author, formatTime(entry.date)]
-    .filter(Boolean)
-    .join(' · ');
   return (
-    <Card>
-      <CardBody>
-        <Flex direction="column" gap="1">
-          <Flex align="center" gap="2">
-            <Text weight="bold">{entry.version}</Text>
-            {entry.type && <Badge>{entry.type}</Badge>}
-          </Flex>
-          {details && <Text color="secondary">{details}</Text>}
-          {entry.message && <Text>{entry.message}</Text>}
-          {href && (
+    <tr>
+      <td className="sreportal-wrap">{entry.version}</td>
+      <td>{entry.type}</td>
+      <td className="sreportal-wrap">{entry.origin}</td>
+      <td className="sreportal-wrap">{entry.author}</td>
+      <td>{formatTime(entry.date)}</td>
+      <td className="sreportal-wrap">
+        {entry.message}
+        {href && (
+          <Text as="div">
             <Link href={href} target="_blank" rel="noopener noreferrer">
               Release link
             </Link>
-          )}
-        </Flex>
-      </CardBody>
-    </Card>
+          </Text>
+        )}
+      </td>
+    </tr>
   );
 }
 
@@ -127,9 +124,25 @@ function ReleasesContent(props: { portal: string }) {
             Releases are kept for {data.ttlDays} days
           </Text>
           {data.entries.length === 0 && <Text>No releases on {data.day}</Text>}
-          {data.entries.map((entry, index) => (
-            <ReleaseItem key={entryKey(entry, index)} entry={entry} />
-          ))}
+          {data.entries.length > 0 && (
+            <table className="sreportal-table" aria-label="Releases">
+              <thead>
+                <tr>
+                  <th>Version</th>
+                  <th>Type</th>
+                  <th>Origin</th>
+                  <th>Author</th>
+                  <th>Date</th>
+                  <th>Message</th>
+                </tr>
+              </thead>
+              <tbody>
+                {data.entries.map((entry, index) => (
+                  <ReleaseRow key={entryKey(entry, index)} entry={entry} />
+                ))}
+              </tbody>
+            </table>
+          )}
         </>
       )}
     </Flex>
