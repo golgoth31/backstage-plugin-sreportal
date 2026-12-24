@@ -10,3 +10,24 @@ test('centers the plugin column at 1280px with SRE Portal padding', () => {
   expect(css).toMatch(/\.sreportal-page\s*\{[^}]*width:\s*100%/);
   expect(css).toMatch(/\.sreportal-page\s*\{[^}]*box-sizing:\s*border-box/);
 });
+
+function declarationsFor(selector: string): string {
+  const blocks = [...css.matchAll(/([^{}]+)\{([^}]*)\}/g)];
+  return blocks
+    .filter(([, selectors]) =>
+      selectors.split(',').some(part => part.trim() === selector),
+    )
+    .map(([, , body]) => body)
+    .join('\n');
+}
+
+test('squares visible Backstage search fields, section tabs, select triggers, and buttons', () => {
+  for (const selector of [
+    '.sreportal-page .bui-SearchFieldInputWrapper',
+    '.sreportal-page .bui-ButtonLink',
+    '.sreportal-page .bui-SelectTrigger',
+    '.sreportal-page .bui-Button',
+  ]) {
+    expect(declarationsFor(selector)).toMatch(/border-radius:\s*0/);
+  }
+});

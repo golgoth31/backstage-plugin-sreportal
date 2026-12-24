@@ -8,6 +8,10 @@
 }
 
 .sreportal-page :is(button, input, select, textarea, table),
+.sreportal-page .bui-SearchFieldInputWrapper,
+.sreportal-page .bui-ButtonLink,
+.sreportal-page .bui-SelectTrigger,
+.sreportal-page .bui-Button,
 .sreportal-table,
 .sreportal-table table {
   border-radius: 0;
