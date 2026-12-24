@@ -39,7 +39,7 @@
     "@backstage/frontend-plugin-api": "^1.1.0",
     "@backstage/theme": "^0.7.5",
     "@backstage/ui": "^0.20.1",
-    "@remixicon/react": "~4.8.0",
+    "@remixicon/react": "~4.9.0",
     "@sreportal/plugin-sreportal-common": "workspace:^",
     "react-router-dom": "^6.30.2"
   },
