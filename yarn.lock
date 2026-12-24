@@ -9536,6 +9536,14 @@ __metadata:
   languageName: unknown
   linkType: soft
 
+"@sreportal/plugin-sreportal-common@workspace:plugins/sreportal-common":
+  version: 0.0.0-use.local
+  resolution: "@sreportal/plugin-sreportal-common@workspace:plugins/sreportal-common"
+  dependencies:
+    "@backstage/cli": "npm:^0.37.0"
+  languageName: unknown
+  linkType: soft
+
 "@standard-schema/spec@npm:^1.1.0":
   version: 1.1.0
   resolution: "@standard-schema/spec@npm:1.1.0"
