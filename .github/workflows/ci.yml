@@ -16,7 +16,7 @@ jobs:
 
       - uses: actions/setup-node@v4
         with:
-          node-version: 24.15.0
+          node-version: 24.24.0
 
       # Yarn 4.13.0 is vendored in .yarn/releases and selected by .yarnrc.yml.
       - run: yarn install --immutable
