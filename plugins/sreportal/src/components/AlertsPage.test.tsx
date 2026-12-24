@@ -68,17 +68,23 @@ describe('AlertsPage', () => {
   test('lists the Alertmanager resource and its active alert', async () => {
     api.listAlerts.mockResolvedValue([makeResource()]);
     render();
-    expect(await screen.findByText('HighErrorRate')).toBeInTheDocument();
+    const table = await screen.findByRole('table', {
+      name: 'Alerts for main-alertmanager',
+    });
+    expect(within(table).getByText('HighErrorRate')).toBeInTheDocument();
+    expect(within(table).getByText('active')).toBeInTheDocument();
+    expect(within(table).getByText('Error rate above 5%')).toBeInTheDocument();
+    expect(within(table).getByText('severity=critical')).toBeInTheDocument();
     expect(
       screen.getByRole('heading', { name: 'Active alerts' }),
     ).toBeInTheDocument();
     expect(screen.getByText('1 alert')).toBeInTheDocument();
     expect(screen.getByText('main-alertmanager')).toBeInTheDocument();
-    // The state filter lists the same words as options, so scope to the alert.
-    const [alert] = screen.getAllByRole('article');
-    expect(within(alert).getByText('active')).toBeInTheDocument();
-    expect(screen.getByText('Error rate above 5%')).toBeInTheDocument();
-    expect(screen.getByText('severity=critical')).toBeInTheDocument();
+    expect(
+      within(table)
+        .getAllByRole('columnheader')
+        .map(header => header.textContent),
+    ).toEqual(['Alert', 'State', 'Labels', 'Summary']);
     expect(api.listAlerts).toHaveBeenCalledWith('main', {
       search: undefined,
       state: undefined,
@@ -96,9 +102,11 @@ describe('AlertsPage', () => {
       }),
     ]);
     render();
-    await screen.findAllByText('HighErrorRate');
-    expect(screen.getAllByText('HighErrorRate')).toHaveLength(2);
-    const [, second] = screen.getAllByRole('article');
+    const table = await screen.findByRole('table', {
+      name: 'Alerts for main-alertmanager',
+    });
+    expect(within(table).getAllByText('HighErrorRate')).toHaveLength(2);
+    const [, , second] = within(table).getAllByRole('row');
     expect(within(second).getByText('suppressed')).toBeInTheDocument();
     expect(
       errors.mock.calls.filter(call => String(call[0]).includes('same key')),

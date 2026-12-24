@@ -1,14 +1,6 @@
 import { useCallback, useState } from 'react';
 import { Progress, useApi } from '@backstage/frontend-plugin-api';
-import {
-  Badge,
-  Card,
-  CardBody,
-  Flex,
-  SearchField,
-  Select,
-  Text,
-} from '@backstage/ui';
+import { Badge, Flex, SearchField, Select, Text } from '@backstage/ui';
 import type {
   Alert,
   AlertmanagerResource,
@@ -38,7 +30,7 @@ type Filters = { search: string; state: string };
 
 const NO_FILTERS: Filters = { search: '', state: ALL_STATES };
 
-function AlertItem(props: { alert: Alert }) {
+function AlertRow(props: { alert: Alert }) {
   const { alert } = props;
   const { alertname, ...otherLabels } = alert.labels;
   const labels = Object.entries(otherLabels)
@@ -46,18 +38,12 @@ function AlertItem(props: { alert: Alert }) {
     .join(' · ');
   const summary = alert.annotations.summary;
   return (
-    <Card>
-      <CardBody>
-        <Flex direction="column" gap="1">
-          <Flex align="center" gap="2">
-            <Text weight="bold">{alertname || alert.fingerprint}</Text>
-            <Badge>{alert.state}</Badge>
-          </Flex>
-          {labels && <Text color="secondary">{labels}</Text>}
-          {summary && <Text color="secondary">{summary}</Text>}
-        </Flex>
-      </CardBody>
-    </Card>
+    <tr>
+      <td>{alertname || alert.fingerprint}</td>
+      <td>{alert.state}</td>
+      <td className="sreportal-wrap">{labels}</td>
+      <td className="sreportal-wrap">{summary}</td>
+    </tr>
   );
 }
 
@@ -72,9 +58,26 @@ function AlertmanagerSection(props: { resource: AlertmanagerResource }) {
         {!resource.ready && <Badge>Not ready</Badge>}
       </Flex>
       {resource.alerts.length === 0 && <Text>No alerts</Text>}
-      {resource.alerts.map(alert => (
-        <AlertItem key={alert.fingerprint} alert={alert} />
-      ))}
+      {resource.alerts.length > 0 && (
+        <table
+          className="sreportal-table"
+          aria-label={`Alerts for ${resource.name}`}
+        >
+          <thead>
+            <tr>
+              <th>Alert</th>
+              <th>State</th>
+              <th>Labels</th>
+              <th>Summary</th>
+            </tr>
+          </thead>
+          <tbody>
+            {resource.alerts.map(alert => (
+              <AlertRow key={alert.fingerprint} alert={alert} />
+            ))}
+          </tbody>
+        </table>
+      )}
     </Flex>
   );
 }
