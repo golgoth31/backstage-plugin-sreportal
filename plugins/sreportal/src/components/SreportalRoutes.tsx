@@ -4,6 +4,7 @@ import { Alert } from '@backstage/ui';
 import { Navigate, Route, Routes } from 'react-router-dom';
 import { DEFAULT_SECTION, PORTAL_SECTIONS } from '../routes';
 import { FeatureGate } from './FeatureGate';
+import { LinksPage } from './LinksPage';
 import { PlaceholderPage } from './PlaceholderPage';
 import { PortalLayout } from './PortalLayout';
 import { SreportalIndexPage } from './SreportalIndexPage';
@@ -12,7 +13,9 @@ import { SreportalIndexPage } from './SreportalIndexPage';
  * Section pages by `PORTAL_SECTIONS` path. A section without an entry shows a
  * placeholder, the page tasks register their pages here.
  */
-const SECTION_PAGES: Partial<Record<string, ReactElement>> = {};
+const SECTION_PAGES: Partial<Record<string, ReactElement>> = {
+  links: <LinksPage />,
+};
 
 /** Routes of the plugin page, relative to `/sreportal`. */
 export function SreportalRoutes() {

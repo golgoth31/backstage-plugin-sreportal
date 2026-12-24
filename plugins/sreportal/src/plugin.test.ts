@@ -23,6 +23,7 @@ describe('sreportal plugin in an app', () => {
   function renderApp(route: string, portals: Portal[]) {
     const api = createApiMock();
     api.listPortals.mockResolvedValue(portals);
+    api.listFqdns.mockResolvedValue({ fqdns: [], totalSize: 0 });
     return renderTestApp({
       features: [plugin],
       initialRouteEntries: [route],
@@ -31,9 +32,9 @@ describe('sreportal plugin in an app', () => {
   }
 
   it('redirects /sreportal to the default portal DNS page', async () => {
-    const { getByText, findByRole } = renderApp('/sreportal', [makePortal()]);
+    const { findByText, findByRole } = renderApp('/sreportal', [makePortal()]);
     expect(await findByRole('link', { name: 'Releases' })).toBeInTheDocument();
-    expect(getByText('DNS is not available yet')).toBeInTheDocument();
+    expect(await findByText('No DNS records')).toBeInTheDocument();
   });
 
   it('shows a disabled message for a feature the portal turns off', async () => {
