@@ -1,0 +1,38 @@
+.sreportal-page {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 1280px;
+  margin-inline: auto;
+  padding: 24px 16px;
+  --sreportal-border: color-mix(in srgb, currentColor 16%, transparent);
+}
+
+.sreportal-page :is(button, input, select, textarea, table),
+.sreportal-table,
+.sreportal-table table {
+  border-radius: 0;
+}
+
+.sreportal-page table,
+.sreportal-page th,
+.sreportal-page td,
+.sreportal-table,
+.sreportal-table table,
+.sreportal-table th,
+.sreportal-table td {
+  border-color: var(
+    --sreportal-border,
+    color-mix(in srgb, currentColor 16%, transparent)
+  );
+}
+
+.sreportal-page table tr,
+.sreportal-table tr,
+.sreportal-table th,
+.sreportal-table td {
+  line-height: 1.25;
+}
+
+.sreportal-mono {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+}

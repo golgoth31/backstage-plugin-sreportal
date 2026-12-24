@@ -38,9 +38,10 @@ describe('sreportal plugin in an app', () => {
   });
 
   it('shows a disabled message for a feature the portal turns off', async () => {
-    const { findByText } = renderApp('/sreportal/main/alerts', [
+    const { findByTestId, findByText } = renderApp('/sreportal/main/alerts', [
       makePortal({ features: { ...allOn, alerts: false } }),
     ]);
+    expect(await findByTestId('sreportal-page')).toBeInTheDocument();
     expect(
       await findByText('Alerts is disabled for this portal'),
     ).toBeInTheDocument();

@@ -2,6 +2,7 @@ import type { ReactElement } from 'react';
 import { ReactRouterV6PageRouter } from '@backstage/frontend-adapter-react-router-v6';
 import { Alert } from '@backstage/ui';
 import { Navigate, Route, Routes } from 'react-router-dom';
+import '../styles.css';
 import { DEFAULT_SECTION, PORTAL_SECTIONS } from '../routes';
 import { AlertsPage } from './AlertsPage';
 import { FeatureGate } from './FeatureGate';

@@ -23,7 +23,9 @@
     "role": "frontend-plugin",
     "pluginId": "sreportal"
   },
-  "sideEffects": false,
+  "sideEffects": [
+    "**/*.css"
+  ],
   "scripts": {
     "start": "backstage-cli package start",
     "build": "backstage-cli package build",

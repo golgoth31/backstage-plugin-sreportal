@@ -32,6 +32,13 @@ describe('SreportalIndexPage', () => {
     expect(await screen.findByText('No portals available')).toBeInTheDocument();
   });
 
+  test('empty portal list stays inside the centered column', async () => {
+    api.listPortals.mockResolvedValue([]);
+    render();
+    expect(await screen.findByText('No portals available')).toBeInTheDocument();
+    expect(screen.getByTestId('sreportal-page')).toBeInTheDocument();
+  });
+
   test('index redirects to main links when main exists', async () => {
     api.listPortals.mockResolvedValue([
       { ...makePortal({ name: 'other', main: false }) },
