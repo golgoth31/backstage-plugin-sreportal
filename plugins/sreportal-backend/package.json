@@ -31,8 +31,7 @@
     "@connectrpc/connect": "2.4.2",
     "@connectrpc/connect-node": "2.4.2",
     "@sreportal/plugin-sreportal-common": "workspace:^",
-    "express": "^4.22.1",
-    "express-promise-router": "^4.1.0"
+    "express": "^5.0.0"
   },
   "devDependencies": {
     "@backstage/backend-test-utils": "^1.13.0",
