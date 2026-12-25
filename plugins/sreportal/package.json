@@ -44,7 +44,7 @@
     "@backstage/ui": "^0.20.1",
     "@remixicon/react": "~4.9.0",
     "@sreportal/plugin-sreportal-common": "workspace:^",
-    "react-router-dom": "^7.0.0"
+    "react-router-dom": "^6.30.2"
   },
   "peerDependencies": {
     "react": "^16.13.1 || ^17.0.0 || ^18.0.0",
